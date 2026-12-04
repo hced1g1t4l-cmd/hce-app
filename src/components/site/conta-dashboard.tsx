@@ -177,6 +177,18 @@ export function ContaDashboard(props: Props) {
   const statusInfo = statusAssinaturaInfo(statusAssinatura);
   const temAssinaturaAtiva =
     !!assinatura && assinatura.status !== "cancelada";
+  const local = [perfil.cidade, perfil.estado].filter(Boolean).join(" / ");
+  const redes = [
+    perfil.linkedin && "LinkedIn",
+    perfil.instagram && "Instagram",
+    perfil.facebook && "Facebook",
+  ].filter((r): r is string => Boolean(r));
+
+  // Troca de seção a partir dos atalhos da Visão geral; volta ao topo do painel.
+  function irPara(id: SecaoId) {
+    setSecao(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   async function cancelarAssinatura() {
     if (
@@ -274,67 +286,181 @@ export function ContaDashboard(props: Props) {
       {/* ---------------- Conteúdo ---------------- */}
       <section className="min-w-0">
         {secao === "visao" && (
-          <Painel titulo={`Olá, ${primeiro}!`} subtitulo="Esta é a sua área na HCE.">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Dado rotulo="Nome" valor={nomeCap} />
-              <Dado rotulo="E-mail" valor={email ?? "—"} quebrar />
-              <Dado rotulo="Plano atual" valor={planoLabel} />
-              <Dado rotulo="Membro desde" valor={membroDesde ?? "—"} />
-            </div>
+          <Painel titulo={`Olá, ${primeiro}!`} subtitulo="Esta é a sua área na HCE. Tudo da sua conta, em cinco blocos.">
+            <div className="grid gap-5 lg:grid-cols-2">
+              {/* 1 · Dados cadastrais */}
+              <Bloco
+                className="lg:col-span-2"
+                titulo="Dados cadastrais"
+                icone={NAV[1].icon}
+                acao={{ label: "Editar dados", onClick: () => irPara("perfil") }}
+              >
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <Dado rotulo="Nome" valor={nomeCap} />
+                  <Dado rotulo="E-mail" valor={email ?? "—"} quebrar />
+                  <Dado rotulo="Telefone" valor={perfil.telefone || "—"} />
+                  <Dado rotulo="Cidade" valor={local || "—"} />
+                  <Dado rotulo="Membro desde" valor={membroDesde ?? "—"} />
+                </div>
+              </Bloco>
 
-            <div className="mt-8 border-t border-line pt-6">
-              <h3 className="font-display text-sm font-bold tracking-wide text-brand-blue uppercase">
-                Seu conteúdo na HCE
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                      Onde você está na jornada e o que dá para desbloquear.
-              </p>
-              <ul className="mt-4 grid gap-3">
-                {CONTEUDOS.map((c) => {
-                  const liberado = planoAtende(plano, c.planoMin);
-                  return (
-                    <li
-                      key={c.titulo}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line p-4 sm:flex-nowrap"
+              {/* 2 · Conteúdo disponível e feed */}
+              <Bloco
+                className="lg:col-span-2"
+                titulo="Conteúdo disponível e feed"
+                desc="Onde você está na jornada e o que dá para desbloquear."
+                icone={
+                  <>
+                    <path d="M4 5h13v14H5a2 2 0 0 1-2-2V6" />
+                    <path d="M17 8h3v9a2 2 0 0 1-2 2" />
+                    <path d="M7 9h6M7 13h6M7 17h4" />
+                  </>
+                }
+              >
+                <ul className="grid gap-3">
+                  {CONTEUDOS.map((c) => {
+                    const liberado = planoAtende(plano, c.planoMin);
+                    return (
+                      <li
+                        key={c.titulo}
+                        className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-white p-4 sm:flex-nowrap"
+                      >
+                        <span
+                          aria-hidden
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            liberado
+                              ? "bg-brand-amber/25 text-brand-amber-dark"
+                              : "bg-surface-soft text-muted"
+                          }`}
+                        >
+                          {liberado ? <Check /> : <Cadeado />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display font-semibold text-brand-blue">
+                            {c.titulo}
+                          </p>
+                          <p className="text-sm text-muted">{c.desc}</p>
+                        </div>
+                        {liberado ? (
+                          <Button
+                            href={c.href}
+                            size="md"
+                            className="w-full shrink-0 sm:w-auto"
+                          >
+                            Abrir
+                          </Button>
+                        ) : (
+                          <Button
+                            href="/mais-hce"
+                            size="md"
+                            variant="ghost"
+                            className="w-full shrink-0 border border-brand-blue/25 whitespace-nowrap sm:w-auto"
+                          >
+                            Com o +HCE
+                          </Button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Bloco>
+
+              {/* 3 · Perfil, bio e @ */}
+              <Bloco
+                titulo="Perfil, bio e @"
+                icone={NAV[1].icon}
+                acao={{ label: "Editar perfil", onClick: () => irPara("perfil") }}
+              >
+                <div className="grid gap-4">
+                  <Dado
+                    rotulo="Seu @"
+                    valor={perfil.handle ? `@${perfil.handle}` : "Ainda não definido"}
+                  />
+                  <div>
+                    <p className="text-xs tracking-wide text-muted uppercase">Bio</p>
+                    <p
+                      className={`mt-1 line-clamp-3 leading-relaxed ${
+                        perfil.bio ? "text-ink" : "text-muted"
+                      }`}
                     >
+                      {perfil.bio || "Conte um pouco sobre você e sua trajetória na gastronomia."}
+                    </p>
+                  </div>
+                  {redes.length > 0 && (
+                    <ul className="flex flex-wrap gap-2" aria-label="Redes informadas">
+                      {redes.map((r) => (
+                        <li
+                          key={r}
+                          className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-blue ring-1 ring-line"
+                        >
+                          {r}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </Bloco>
+
+              {/* 4 · Plano atual e pagamento */}
+              <Bloco
+                titulo="Plano atual e pagamento"
+                icone={NAV[3].icon}
+                acao={{
+                  label: temAssinaturaAtiva ? "Ver pagamento" : "Ver meu plano",
+                  onClick: () => irPara(temAssinaturaAtiva ? "pagamento" : "plano"),
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-display text-xl font-semibold text-brand-blue">
+                    {planoLabel}
+                  </p>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${statusInfo.cls}`}
+                  >
+                    {statusInfo.label}
+                  </span>
+                </div>
+                {temAssinaturaAtiva && assinatura ? (
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <Dado rotulo="Valor" valor={`${assinatura.valor}/mês`} />
+                    <Dado rotulo="Próxima cobrança" valor={assinatura.proximaCobranca} />
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm leading-relaxed text-muted">
+                    Sem cobrança no momento. Conheça os planos do +HCE quando quiser
+                    evoluir.
+                  </p>
+                )}
+              </Bloco>
+
+              {/* 5 · Segurança e troca de senha */}
+              <Bloco
+                className="lg:col-span-2"
+                titulo="Segurança e troca de senha"
+                icone={NAV[4].icon}
+                acao={{ label: "Gerenciar", onClick: () => irPara("seguranca") }}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs tracking-wide text-muted uppercase">
+                      E-mail de acesso
+                    </p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 font-medium text-ink">
+                      <span className="break-all">{email ?? "—"}</span>
                       <span
-                        aria-hidden
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                          liberado
-                            ? "bg-brand-amber/25 text-brand-amber-dark"
-                            : "bg-surface-soft text-muted"
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          emailVerified
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-brand-amber/25 text-brand-amber-dark"
                         }`}
                       >
-                        {liberado ? <Check /> : <Cadeado />}
+                        {emailVerified ? "Verificado" : "Pendente"}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-display font-semibold text-brand-blue">
-                          {c.titulo}
-                        </p>
-                        <p className="text-sm text-muted">{c.desc}</p>
-                      </div>
-                      {liberado ? (
-                        <Button
-                          href={c.href}
-                          size="md"
-                          className="w-full shrink-0 sm:w-auto"
-                        >
-                          Abrir
-                        </Button>
-                      ) : (
-                        <Button
-                          href="/mais-hce"
-                          size="md"
-                          variant="ghost"
-                          className="w-full shrink-0 border border-brand-blue/25 whitespace-nowrap sm:w-auto"
-                        >
-                          Com o +HCE
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                    </p>
+                  </div>
+                  <Dado rotulo="Senha" valor="Troca por link seguro enviado ao seu e-mail" />
+                </div>
+              </Bloco>
             </div>
           </Painel>
         )}
@@ -572,6 +698,55 @@ function Painel({
       )}
       <div className="mt-6">{children}</div>
     </div>
+  );
+}
+
+function Bloco({
+  titulo,
+  desc,
+  icone,
+  acao,
+  className = "",
+  children,
+}: {
+  titulo: string;
+  desc?: string;
+  icone: React.ReactNode;
+  acao?: { label: string; onClick: () => void };
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      className={`rounded-2xl border border-line bg-surface-soft p-5 sm:p-6 ${className}`}
+    >
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand-blue ring-1 ring-line"
+          >
+            <Icone>{icone}</Icone>
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-semibold text-brand-blue">
+              {titulo}
+            </h2>
+            {desc && <p className="text-sm text-muted">{desc}</p>}
+          </div>
+        </div>
+        {acao && (
+          <button
+            type="button"
+            onClick={acao.onClick}
+            className="shrink-0 rounded-full px-3 py-1.5 font-display text-sm font-semibold text-brand-amber-dark underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-amber"
+          >
+            {acao.label} →
+          </button>
+        )}
+      </header>
+      <div className="mt-5">{children}</div>
+    </section>
   );
 }
 
