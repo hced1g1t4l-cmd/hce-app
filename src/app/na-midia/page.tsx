@@ -3,7 +3,7 @@ import { Container } from "@/components/site/container";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { TexturaAzul } from "@/components/site/textura-azul";
-import { CardMidia } from "@/components/site/midia-card";
+import { CarrosselMidia } from "@/components/site/midia-carrossel";
 import { prisma } from "@/lib/db";
 import {
   ehMidiaTipo,
@@ -91,9 +91,9 @@ export default async function NaMidiaPage() {
           </Container>
         </section>
 
-        {/* GRID DE CONTEÚDOS — cards no estilo "post de rede social".
-            O grid usa auto-fit: com poucos itens centraliza (sem card órfão) e
-            ganha colunas sozinho (até 3 por linha) conforme o painel publica. */}
+        {/* CARROSSEL DE CONTEÚDOS (BAC_140) — cards no estilo "post de rede social".
+            Com poucos itens centraliza (sem card órfão); com muitos ganha setas,
+            contador e barra de progresso, sem empilhar a página. */}
         <section className="bg-surface-soft py-20 sm:py-24">
           <Container>
             {itens.length === 0 ? (
@@ -101,10 +101,8 @@ export default async function NaMidiaPage() {
                 Em breve, novos conteúdos por aqui.
               </p>
             ) : (
-              <div className="mx-auto grid max-w-5xl justify-center gap-8 [grid-template-columns:repeat(auto-fit,minmax(300px,360px))]">
-                {itens.map((item) => (
-                  <CardMidia key={item.id} item={item} />
-                ))}
+              <div className="mx-auto max-w-5xl">
+                <CarrosselMidia itens={itens} />
               </div>
             )}
           </Container>

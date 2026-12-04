@@ -120,10 +120,18 @@ function iniciais(nome: string): string {
   );
 }
 
-export function CardMidia({ item }: { item: MidiaCard }) {
+export function CardMidia({
+  item,
+  semReveal = false,
+}: {
+  item: MidiaCard;
+  // O carrossel rola na horizontal; a animação "reveal" (scroll vertical) não
+  // se aplica ali e poderia deixar cards fora da tela travados em opacity 0.
+  semReveal?: boolean;
+}) {
   const { Icone, gradiente } = TIPO_ICONE[item.tipo] ?? TIPO_ICONE.Artigo;
   return (
-    <article className="reveal group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-brand transition-all duration-300 ease-out hover:-translate-y-1 hover:border-brand-amber hover:shadow-brand-lg motion-reduce:transform-none motion-reduce:transition-none">
+    <article className={`${semReveal ? "" : "reveal "}group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-brand transition-all duration-300 ease-out hover:-translate-y-1 hover:border-brand-amber hover:shadow-brand-lg motion-reduce:transform-none motion-reduce:transition-none`}>
       {/* TOPO: thumbnail real (16/9) ou cabeçalho de marca (fallback). */}
       <div className="relative aspect-video w-full overflow-hidden bg-brand-blue">
         {item.thumb ? (
