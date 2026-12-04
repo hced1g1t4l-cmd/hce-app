@@ -8,8 +8,8 @@ import {
   EMAIL_CONTATO,
   EMAIL_PRIVACIDADE,
   EMPRESA,
-  LEGAL_ATUALIZACAO,
-  LEGAL_VERSAO,
+  PRIVACIDADE_ATUALIZACAO,
+  PRIVACIDADE_VERSAO,
   SITE_NAME,
 } from "@/lib/site";
 
@@ -505,7 +505,9 @@ const SECOES: LegalSecao[] = [
   },
   {
     id: "encarregado",
-    titulo: "Encarregado, contato e Autoridade Nacional",
+    titulo: EMPRESA.encarregado
+      ? "Encarregado, contato e Autoridade Nacional"
+      : "Contato e Autoridade Nacional",
     conteudo: (
       <p>
         Para dúvidas, solicitações ou reclamações sobre privacidade e proteção de
@@ -539,12 +541,13 @@ export default function PrivacidadePage() {
       eyebrow="Privacidade"
       titulo="Aviso de Privacidade"
       resumo="A sua privacidade importa. Aqui explicamos, de forma clara e em conformidade com a LGPD, quais dados pessoais tratamos, por quê, com quem os compartilhamos e como você pode exercer os seus direitos."
-      atualizacao={LEGAL_ATUALIZACAO}
-      versao={LEGAL_VERSAO}
+      atualizacao={PRIVACIDADE_ATUALIZACAO}
+      versao={PRIVACIDADE_VERSAO}
       secoes={SECOES}
       rodape={
         <>
-          Documento vigente desde {LEGAL_ATUALIZACAO} (versão {LEGAL_VERSAO}).
+          Documento vigente desde {PRIVACIDADE_ATUALIZACAO} (versão{" "}
+          {PRIVACIDADE_VERSAO}).
           Este Aviso integra os{" "}
           <Link href="/termos-de-uso" className={linkClasses}>
             Termos de Uso

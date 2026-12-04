@@ -43,6 +43,12 @@ export const EMPRESA = {
 export const LEGAL_ATUALIZACAO = "23 de agosto de 2026";
 export const LEGAL_VERSAO = "1.1";
 
+// Vigência própria do Aviso de Privacidade (BAC_118): ele muda em ritmo
+// diferente dos Termos de Uso, que seguem em LEGAL_*. Versão 1.2: dados da
+// empresa conferidos na Receita; sem Encarregado nomeado (canal de privacidade).
+export const PRIVACIDADE_ATUALIZACAO = "4 de dezembro de 2026";
+export const PRIVACIDADE_VERSAO = "1.2";
+
 // Redes sociais oficiais (fonte: "REDES SOCIAIS HCE GASTRONOMIA.pdf").
 export const SOCIALS = [
   { label: "Instagram", href: "https://www.instagram.com/hcegastronomia/" },
