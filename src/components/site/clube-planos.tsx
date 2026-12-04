@@ -11,12 +11,13 @@ import { cn } from "@/lib/cn";
 // pagamento (QR Pix copia-e-cola ou a fatura hospedada para cartao).
 // O plano gratuito leva direto ao cadastro.
 
-type PlanoId = "gratuito" | "essencial" | "profissional";
+type PlanoId = "gratuito" | "essencial" | "profissional" | "completo";
 
 type Plano = {
   id: PlanoId;
   nome: string;
-  foco: string;
+  foco: string; // subtítulo do plano
+  descricao: string;
   precoAnual: string | null; // por mes no plano anual
   precoAvulso: string | null; // avulso por mes
   itens: string[];
@@ -24,47 +25,74 @@ type Plano = {
   destaque?: boolean;
 };
 
+// BAC_167: os valores ainda nao foram divulgados. Enquanto for true, os planos
+// pagos mostram "Valor em breve" e os botoes levam a /avise-me em vez de abrir
+// o checkout (o checkout do Asaas continua pronto no codigo). Para abrir as
+// vendas: defina como false e preencha precoAnual/precoAvulso de cada plano
+// (o "completo" tambem precisa de preco em lib/planos.ts e na rota de checkout).
+const VALORES_EM_BREVE = true;
+
 const PLANOS: Plano[] = [
   {
     id: "gratuito",
     nome: "Gratuito",
-    foco: "Para começar",
+    foco: "Para acompanhar, descobrir e aprender",
+    descricao:
+      "Tenha acesso às colunas semanais dos chefs Cris Leite e Gio Gropello, com conteúdos autorais sobre gastronomia, alimentação, cozinha, ciência e cultura.",
     precoAnual: null,
     precoAvulso: null,
     itens: [
-      "Feed HCE: artigos e conteúdos exclusivos e novidades",
-      "Feed HCE: Referências para aprender e aplicar",
+      "Coluna semanal da chef Cris Leite, com textos, receitas e técnicas de cozinha.",
+      "Coluna semanal do chef Gio Gropello, com artigos e reflexões sobre ciência, alimentação, cultura e sociedade.",
     ],
-    cta: "Quero começar",
+    cta: "Quero acessar gratuitamente",
   },
   {
     id: "essencial",
     nome: "Básico",
-    foco: "Para o dia a dia",
+    foco: "Para quem ama gastronomia e quer aprender mais",
+    descricao:
+      "Uma experiência de aprendizagem para curiosos, apaixonados e aficionados pela gastronomia que desejam aprimorar suas habilidades culinárias e ampliar seus conhecimentos sobre cozinha e hospitalidade.",
     precoAnual: "29,90",
     precoAvulso: "34,90",
     itens: [
-      "Todos os recursos da versão gratuita",
-      "Pílulas e dicas de cozinha",
-      "Organização da casa e da geladeira",
-      "Banco de receitas",
-      "Ebooks",
-      "Técnica, história e cultura gastronômica em nível leve",
+      "Cursos mensais sobre preparo de alimentos e técnicas culinárias.",
+      "Conteúdos sobre cozinha, hospitalidade e experiências gastronômicas.",
+      "E-books mensais com materiais para aprofundar o aprendizado.",
     ],
-    cta: "Assinar Básico",
+    cta: "Quero assinar o Básico",
   },
   {
     id: "profissional",
     nome: "Profissional",
-    foco: "Para aplicar",
+    foco: "Para quem vive ou deseja atuar no mercado gastronômico",
+    descricao:
+      "Uma formação continuada para estudantes, cozinheiros, gestores, empreendedores e profissionais que desejam desenvolver competências técnicas e gerenciais para atuar no setor de gastronomia e Alimentos e Bebidas.",
     precoAnual: "59,90",
     precoAvulso: "64,90",
     itens: [
-      "Tudo do Básico",
-      "Biblioteca de Receitas (novas todo mês)",
-      "Download das fichas e receitas em PDF",
+      "Cursos mensais sobre técnicas profissionais, gestão e operações gastronômicas.",
+      "Conteúdos sobre fichas técnicas, elaboração de receitas, custos, estoques, serviços e empreendedorismo.",
+      "E-books mensais com materiais de aprofundamento e aplicação profissional.",
     ],
-    cta: "Assinar Profissional",
+    cta: "Quero assinar o Profissional",
+  },
+  {
+    id: "completo",
+    nome: "Completo",
+    foco: "Todo o conhecimento do +HCE em uma única assinatura",
+    descricao:
+      "Acesso integrado aos conteúdos de todos os planos pagos e gratuitos do +HCE. Uma experiência completa para quem deseja explorar a gastronomia em diferentes perspectivas, desenvolver habilidades culinárias e aprofundar conhecimentos profissionais.",
+    precoAnual: null,
+    precoAvulso: null,
+    itens: [
+      "Acesso completo ao Feed HCE e às duas colunas semanais.",
+      "Todos os cursos mensais do plano Básico.",
+      "Todos os cursos mensais do plano Profissional.",
+      "E-books mensais dos dois segmentos.",
+    ],
+    cta: "Quero ter acesso completo",
+    destaque: true,
   },
 ];
 
@@ -196,7 +224,7 @@ export function ClubePlanos() {
 
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         {PLANOS.map((p) => (
           <article
             key={p.id}
@@ -213,15 +241,22 @@ export function ClubePlanos() {
               </span>
             )}
 
-            <span className="font-display text-xs font-semibold tracking-widest text-brand-amber-dark uppercase">
-              {p.foco}
-            </span>
-            <h3 className="mt-2 font-display text-2xl font-bold text-brand-blue">
+            <h3 className="font-display text-2xl font-bold text-brand-blue">
               {p.nome}
             </h3>
+            <p className="mt-1 font-display text-sm font-semibold text-brand-amber-dark">
+              {p.foco}
+            </p>
 
             <div className="mt-5 min-h-[76px]">
-              {p.precoAnual ? (
+              {p.id !== "gratuito" && (VALORES_EM_BREVE || !p.precoAnual) ? (
+                <p
+                  className="font-display leading-none font-extrabold whitespace-nowrap text-brand-blue"
+                  style={{ fontSize: "clamp(1.25rem, 6cqi, 1.75rem)" }}
+                >
+                  Valor em breve
+                </p>
+              ) : p.precoAnual ? (
                 <>
                   <p className="flex flex-nowrap items-baseline gap-1">
                     <span
@@ -253,6 +288,10 @@ export function ClubePlanos() {
               )}
             </div>
 
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              {p.descricao}
+            </p>
+
             <ul className="mt-6 flex-1 space-y-3 text-sm text-ink">
               {p.itens.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
@@ -267,12 +306,14 @@ export function ClubePlanos() {
               ))}
             </ul>
 
-            {p.id === "gratuito" ? (
+            {p.id === "gratuito" || VALORES_EM_BREVE || !p.precoAnual ? (
               <a
-                href="/criar-conta"
+                href={p.id === "gratuito" ? "/criar-conta" : "/avise-me"}
                 className={cn(
                   ctaBase,
-                  "bg-brand-blue text-brand-amber hover:bg-brand-amber hover:text-brand-blue-deep",
+                  p.destaque
+                    ? "bg-brand-amber text-brand-blue-deep hover:bg-brand-amber-dark"
+                    : "bg-brand-blue text-brand-amber hover:bg-brand-amber hover:text-brand-blue-deep",
                 )}
               >
                 {p.cta}
