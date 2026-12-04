@@ -115,6 +115,15 @@ export default function RootLayout({
           <Analytics />
         </Suspense>
         <CookieConsent />
+        {/* Previews da Vercel = ambiente de homologacao (copia do site). */}
+        {process.env.VERCEL_ENV === "preview" && (
+          <div
+            role="status"
+            className="pointer-events-none fixed bottom-3 left-3 z-[9999] rounded-full bg-violet-700 px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-lg"
+          >
+            AMBIENTE DE HOMOLOGAÇÃO
+          </div>
+        )}
       </body>
     </html>
   );

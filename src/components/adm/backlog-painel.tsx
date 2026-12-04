@@ -10,7 +10,13 @@ import {
   type Prioridade,
   type BacklogAcao,
   type PrazoAlerta,
+  statusAtivo,
 } from "@/lib/backlog";
+import {
+  HmlAcoes,
+  HmlDetalhes,
+  type EventoRow,
+} from "@/components/adm/backlog-homologacao";
 import { BacklogDescricao } from "@/components/adm/backlog-descricao";
 import { baixarCSV, baixarXLS } from "@/lib/export-cliente";
 
@@ -39,6 +45,11 @@ export type BacklogRow = {
   concluidoDia: string | null; // YYYY-MM-DD (fuso de São Paulo)
   canceladoPorNome: string | null;
   canceladoFmt: string | null;
+  ramoHml: string | null;
+  cicloHml: number;
+  hmlUrl: string | null;
+  hmlEstado: string | null;
+  eventos: EventoRow[];
 };
 
 const FILTROS: { valor: string; label: string }[] = [
@@ -51,10 +62,14 @@ const FILTROS: { valor: string; label: string }[] = [
 // item que você "pega para fazer" sobe para o topo —, depois os Abertos e, por
 // fim, Concluídos e Cancelados.
 const ORDEM_STATUS: Record<string, number> = {
-  em_andamento: 0,
-  aberto: 1,
-  concluido: 2,
-  cancelado: 3,
+  em_homologacao: 0,
+  homologado: 0,
+  nao_homologado: 1,
+  em_ajustes: 1,
+  em_andamento: 2,
+  aberto: 3,
+  concluido: 4,
+  cancelado: 5,
 };
 function ordemStatus(s: string): number {
   return ORDEM_STATUS[s] ?? 9;
@@ -122,7 +137,7 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
     setConcAte(ate);
     if (
       (de || ate) &&
-      (filtro === "ativos" || filtro === "aberto" || filtro === "em_andamento")
+      (filtro === "ativos" || statusAtivo(filtro))
     ) {
       setFiltro("concluido");
     }
@@ -203,8 +218,7 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
     const q = busca.trim().toLowerCase();
     return itens
       .filter((it) => {
-        if (filtro === "ativos")
-          return it.status === "aberto" || it.status === "em_andamento";
+        if (filtro === "ativos") return statusAtivo(it.status);
         if (filtro !== "todos") return it.status === filtro;
         return true;
       })
@@ -599,7 +613,12 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
                       Concluir
                     </button>
                   )}
-                  {(it.status === "aberto" || it.status === "em_andamento") && (
+                  <HmlAcoes
+                    it={it}
+                    busy={busy}
+                    onMutou={() => router.refresh()}
+                  />
+                  {statusAtivo(it.status) && it.status !== "em_homologacao" && it.status !== "homologado" && (
                     <button
                       onClick={() => transicao(it.id, "cancelar")}
                       disabled={busy}
@@ -642,6 +661,8 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
                   ) : (
                     <p className="text-sm text-muted">Sem descrição.</p>
                   )}
+
+                  <HmlDetalhes it={it} />
 
                   {/* Linha do tempo */}
                   <div className="mt-4 space-y-1 border-t border-line pt-3 text-xs text-muted">

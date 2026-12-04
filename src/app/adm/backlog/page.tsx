@@ -6,7 +6,9 @@ import {
   prazoParaBR,
   prazoParaInput,
   alertaPrazo,
+  STATUS_HOMOLOGACAO,
 } from "@/lib/backlog";
+import { previewDoRamo, type Preview } from "@/lib/github-hml";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -41,9 +43,24 @@ export default async function AdmBacklogPage() {
 
   const rows = await prisma.backlogItem.findMany({
     orderBy: { createdAt: "asc" },
+    include: { eventos: { orderBy: { createdAt: "asc" } } },
   });
 
   const agora = new Date();
+
+  // URL/estado do preview (Vercel) so dos itens que estao em homologacao.
+  const previews = new Map<string, Preview>();
+  await Promise.all(
+    rows
+      .filter(
+        (r) =>
+          r.ramoHml &&
+          (r.status === "em_homologacao" || r.status === "em_ajustes"),
+      )
+      .map(async (r) => {
+        previews.set(r.id, await previewDoRamo(r.ramoHml as string));
+      }),
+  );
 
   // Código sequencial estável (BAC_001...) pela ordem de criação.
   const linhas: BacklogRow[] = rows.map((r, i) => {
@@ -73,11 +90,27 @@ export default async function AdmBacklogPage() {
     concluidoDia: r.concluidoEm ? fmtDia.format(r.concluidoEm) : null,
     canceladoPorNome: r.canceladoPorNome,
     canceladoFmt: r.canceladoEm ? fmt.format(r.canceladoEm) : null,
+    ramoHml: r.ramoHml,
+    cicloHml: r.cicloHml,
+    hmlUrl: previews.get(r.id)?.url ?? null,
+    hmlEstado: previews.get(r.id)?.estado ?? null,
+    eventos: r.eventos.map((e) => ({
+      id: e.id,
+      tipo: e.tipo,
+      ciclo: e.ciclo,
+      motivo: e.motivo,
+      detalhe: e.detalhe,
+      autorNome: e.autorNome,
+      quando: fmt.format(e.createdAt),
+    })),
     };
   });
 
   const abertos = linhas.filter((l) => l.status === "aberto").length;
   const andamento = linhas.filter((l) => l.status === "em_andamento").length;
+  const emHml = linhas.filter((l) =>
+    (STATUS_HOMOLOGACAO as string[]).includes(l.status),
+  ).length;
 
   return (
     <main className="min-h-screen bg-surface-soft">
@@ -88,7 +121,7 @@ export default async function AdmBacklogPage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             {linhas.length} item(ns) · {abertos} aberto(s) · {andamento} em
-            andamento. Qualquer admin pode registrar itens; o código
+            andamento · {emHml} em homologação. Qualquer admin pode registrar itens; o código
             (BAC_001…) é gerado automaticamente.
           </p>
         </div>

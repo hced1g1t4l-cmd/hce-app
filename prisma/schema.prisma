@@ -429,11 +429,36 @@ model BacklogItem {
   canceladoEm      DateTime?
   canceladoPorNome String?
 
+  // Homologacao: branch git do item (ex.: hml/bac-170) e numero do ciclo
+  // (cada "liberar para homologacao" incrementa). Historico em BacklogEvento.
+  ramoHml  String?
+  cicloHml Int     @default(0)
+  eventos  BacklogEvento[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([createdAt])
+}
+
+// Historico de homologacao de um item do backlog (ciclos de aceite/reprovacao,
+// motivos, publicacao). So acrescenta; so o motivo de uma reprovacao e editavel.
+model BacklogEvento {
+  id     String      @id @default(cuid())
+  itemId String
+  item   BacklogItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  // liberado_homologacao | homologado | nao_homologado | motivo_editado |
+  // ajustes_iniciados | publicado | publicacao_falhou
+  tipo      String
+  ciclo     Int      @default(0)
+  motivo    String?  @db.Text // so em nao_homologado
+  detalhe   String?  @db.Text // ramo, sha do merge, mensagem de erro...
+  autorNome String
+  createdAt DateTime @default(now())
+
+  @@index([itemId, createdAt])
 }
 
 // Gestao de Incidentes do site (/adm/incidentes). Registro padronizado de

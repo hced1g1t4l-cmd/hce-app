@@ -4,6 +4,10 @@ export type Prioridade = "alta" | "media" | "baixa";
 export type BacklogStatus =
   | "aberto"
   | "em_andamento"
+  | "em_homologacao"
+  | "nao_homologado"
+  | "em_ajustes"
+  | "homologado"
   | "concluido"
   | "cancelado";
 
@@ -53,16 +57,40 @@ export const STATUS: {
     ordem: 1,
   },
   {
+    valor: "em_homologacao",
+    label: "Em homologação",
+    badge: "bg-violet-100 text-violet-800 ring-1 ring-violet-200",
+    ordem: 2,
+  },
+  {
+    valor: "nao_homologado",
+    label: "Não homologado",
+    badge: "bg-red-100 text-red-800 ring-1 ring-red-200",
+    ordem: 3,
+  },
+  {
+    valor: "em_ajustes",
+    label: "Realização de ajustes",
+    badge: "bg-orange-100 text-orange-800 ring-1 ring-orange-200",
+    ordem: 4,
+  },
+  {
+    valor: "homologado",
+    label: "Homologado · publicando",
+    badge: "bg-teal-100 text-teal-800 ring-1 ring-teal-200",
+    ordem: 5,
+  },
+  {
     valor: "concluido",
     label: "Concluído",
     badge: "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200",
-    ordem: 2,
+    ordem: 6,
   },
   {
     valor: "cancelado",
     label: "Cancelado",
     badge: "bg-slate-200 text-slate-600 ring-1 ring-slate-300",
-    ordem: 3,
+    ordem: 7,
   },
 ];
 
@@ -79,11 +107,58 @@ export function prioridadeValida(v: unknown): v is Prioridade {
 }
 
 export function statusValido(v: unknown): v is BacklogStatus {
+  return STATUS.some((s) => s.valor === v);
+}
+
+// Status do ciclo de homologacao (da liberacao ate a publicacao).
+export const STATUS_HOMOLOGACAO: BacklogStatus[] = [
+  "em_homologacao",
+  "nao_homologado",
+  "em_ajustes",
+  "homologado",
+];
+
+// Tipos de evento do historico de homologacao.
+export type EventoTipo =
+  | "liberado_homologacao"
+  | "homologado"
+  | "nao_homologado"
+  | "motivo_editado"
+  | "ajustes_iniciados"
+  | "publicado"
+  | "publicacao_falhou";
+
+export const EVENTO_LABEL: Record<EventoTipo, string> = {
+  liberado_homologacao: "Liberado para homologação",
+  homologado: "Homologado (aceito)",
+  nao_homologado: "Não homologado",
+  motivo_editado: "Motivo editado",
+  ajustes_iniciados: "Ajustes iniciados",
+  publicado: "Publicado em produção",
+  publicacao_falhou: "Falha ao publicar",
+};
+
+// Acoes do fluxo de homologacao (rota /api/adm/backlog/[id]/homologacao).
+export type HomologacaoAcao =
+  | "liberar"
+  | "homologar"
+  | "reprovar"
+  | "editar_motivo"
+  | "iniciar_ajustes"
+  | "publicar";
+
+// Ramo git de homologacao de um item: hml/bac-170. Prefixo fixo "hml/": o
+// merge pelo adm so aceita ramos com esse prefixo (nunca main ou outro ramo).
+export const PREFIXO_RAMO_HML = "hml/";
+export function ramoPadrao(num: number): string {
+  return `${PREFIXO_RAMO_HML}bac-${String(num).padStart(3, "0")}`;
+}
+export function ramoValido(v: unknown): v is string {
   return (
-    v === "aberto" ||
-    v === "em_andamento" ||
-    v === "concluido" ||
-    v === "cancelado"
+    typeof v === "string" &&
+    v.length <= 100 &&
+    /^hml\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v) &&
+    !v.includes("..")
   );
 }
 
@@ -155,7 +230,11 @@ export type PrazoAlerta = "vencido" | "proximo" | null;
 
 // So itens ativos (aberto/em andamento) recebem alerta de vencimento.
 export function statusAtivo(status: string): boolean {
-  return status === "aberto" || status === "em_andamento";
+  return (
+    status === "aberto" ||
+    status === "em_andamento" ||
+    (STATUS_HOMOLOGACAO as string[]).includes(status)
+  );
 }
 
 // Regra do alerta: vencido (dias<0) ou proximo (0..3 dias). Concluido/cancelado
