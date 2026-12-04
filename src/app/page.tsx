@@ -114,12 +114,12 @@ export default async function Home() {
               className="h-24 w-auto max-w-full sm:h-28 lg:h-32"
             />
             <div className="flex flex-col items-center gap-3">
-              <p className="font-display text-sm font-semibold tracking-[0.28em] text-brand-amber uppercase">
+              <p className="font-display text-sm font-medium tracking-[0.28em] text-brand-amber uppercase">
                 Hospitalidade · Consultoria · Educação
               </p>
               <span aria-hidden className="hce-rule" />
             </div>
-            <h1 className="max-w-4xl font-display text-3xl leading-[1.1] font-bold tracking-tight text-balance text-white sm:text-5xl lg:text-6xl">
+            <h1 className="max-w-4xl font-display text-3xl leading-[1.15] font-semibold tracking-tight text-balance text-white sm:text-5xl lg:text-6xl">
               Transformamos conhecimento em pessoas e resultados.
             </h1>
             <p className="max-w-2xl text-lg leading-relaxed text-white/80">
@@ -149,12 +149,12 @@ export default async function Home() {
           <Container className="grid items-center gap-14 lg:grid-cols-2">
             <div className="reveal">
               <div className="flex items-center gap-3">
-                <span className="font-display text-sm font-semibold tracking-widest text-brand-amber-dark uppercase">
+                <span className="font-display text-sm font-medium tracking-widest text-brand-amber-dark uppercase">
                   Quem somos
                 </span>
                 <span aria-hidden className="hce-rule" />
               </div>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-brand-blue sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-brand-blue sm:text-4xl">
                 Duas trajetórias, uma paixão pela gastronomia
               </h2>
               <p className="mt-6 text-lg leading-relaxed text-muted">
@@ -185,13 +185,13 @@ export default async function Home() {
         <section id="servicos" className="bg-surface-soft py-24">
           <Container>
             <div className="reveal mx-auto max-w-2xl text-center">
-              <span className="font-display text-sm font-semibold tracking-widest text-brand-amber-dark uppercase">
+              <span className="font-display text-sm font-medium tracking-widest text-brand-amber-dark uppercase">
                 O que fazemos
               </span>
               <div className="mt-4 flex justify-center">
                 <span aria-hidden className="hce-rule" />
               </div>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-brand-blue sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-brand-blue sm:text-4xl">
                 Consultoria, educação e hospitalidade para A&amp;B
               </h2>
               <p className="mt-5 text-lg leading-relaxed text-muted">
@@ -210,11 +210,11 @@ export default async function Home() {
                 >
                   <span
                     aria-hidden
-                    className="flex h-14 w-14 items-center justify-center rounded-xl bg-brand-blue font-display text-3xl font-extrabold text-brand-amber lowercase transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                    className="flex h-14 w-14 items-center justify-center rounded-xl bg-brand-blue font-display text-3xl font-bold text-brand-amber lowercase transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transform-none"
                   >
                     {p.letra}
                   </span>
-                  <h3 className="mt-6 font-display text-xl font-bold text-brand-blue">
+                  <h3 className="mt-6 font-display text-xl font-semibold text-brand-blue">
                     {p.titulo}
                   </h3>
                   <p className="mt-3 leading-relaxed text-muted">{p.texto}</p>
@@ -229,13 +229,13 @@ export default async function Home() {
           <section id="depoimentos" className="bg-white py-24">
             <Container>
               <div className="reveal mx-auto max-w-2xl text-center">
-                <span className="font-display text-sm font-semibold tracking-widest text-brand-amber-dark uppercase">
+                <span className="font-display text-sm font-medium tracking-widest text-brand-amber-dark uppercase">
                   Depoimentos
                 </span>
                 <div className="mt-4 flex justify-center">
                   <span aria-hidden className="hce-rule" />
                 </div>
-                <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-brand-blue sm:text-4xl">
+                <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-brand-blue sm:text-4xl">
                   Quem já estudou e trabalhou com a gente
                 </h2>
                 <p className="mt-5 text-lg leading-relaxed text-muted">
@@ -261,12 +261,12 @@ export default async function Home() {
           <Container className="relative grid items-center gap-12 lg:grid-cols-2">
             <div className="reveal">
               <div className="flex items-center gap-3">
-                <span className="font-display text-sm font-semibold tracking-widest text-brand-amber uppercase">
+                <span className="font-display text-sm font-medium tracking-widest text-brand-amber uppercase">
                   Em breve
                 </span>
                 <span aria-hidden className="hce-rule" />
               </div>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-brand-amber sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight text-brand-amber sm:text-4xl">
                 +HCE: conteúdo que vira resultado
               </h2>
               <p className="mt-6 text-lg leading-relaxed text-white/80">
@@ -344,7 +344,7 @@ export default async function Home() {
                 opacidade={0.16}
                 veu={0}
               />
-              <h2 className="relative font-display text-3xl font-bold tracking-tight text-balance text-brand-amber sm:text-4xl">
+              <h2 className="relative font-display text-3xl font-semibold tracking-tight text-balance text-brand-amber sm:text-4xl">
                 Vamos transformar o seu negócio?
               </h2>
               <p className="relative mx-auto mt-5 max-w-xl text-lg text-white/80">

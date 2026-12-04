@@ -82,7 +82,7 @@ function Card({ d, onAbrir }: { d: Depoimento; onAbrir: () => void }) {
       <figcaption className="mt-auto flex items-center gap-3.5 border-t border-line pt-5">
         <Avatar d={d} />
         <div className="min-w-0">
-          <p className="font-display font-bold text-brand-blue">{d.nome}</p>
+          <p className="font-display font-semibold text-brand-blue">{d.nome}</p>
           <p className="text-sm leading-snug text-muted">{d.cargo}</p>
         </div>
       </figcaption>
@@ -256,7 +256,7 @@ export function DepoimentosHome({ depoimentos }: { depoimentos: Depoimento[] }) 
               <div className="flex items-center gap-3.5">
                 <Avatar d={modal} tamanho={12} />
                 <div className="min-w-0">
-                  <p className="font-display font-bold text-brand-blue">
+                  <p className="font-display font-semibold text-brand-blue">
                     {modal.nome}
                   </p>
                   <p className="text-sm leading-snug text-muted">
