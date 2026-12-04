@@ -129,6 +129,29 @@ const SERVICOS = [
       "Ao final de cada atividade, os participantes ampliam seus conhecimentos, fortalecem sua capacidade de análise e desenvolvem novas perspectivas para aplicar soluções e boas práticas em sua atuação profissional.",
     ],
   },
+  // BAC_169: novo serviço. `entregas` (opcional) aparece como lista depois da
+  // descrição, no bloco "em detalhe".
+  {
+    titulo: "Curadoria Gastronômica",
+    texto:
+      "Planejamento técnico, concepção gastronômica e hospitalidade para eventos de diferentes formatos e propósitos.",
+    modelos: ["Projeto"],
+    descricao: [
+      "Cada evento possui objetivos, características e necessidades próprias. A HCE Gastronomia oferece serviços de curadoria para transformar ideias em projetos estruturados, considerando todos os elementos necessários para uma experiência coerente com as expectativas do cliente e as características de seu público. A partir de encontros de alinhamento, desenvolvemos o conceito e o planejamento técnico do evento, respeitando sua proposta, formato, orçamento e objetivos. Nosso trabalho contempla desde a concepção gastronômica, com elaboração e engenharia de cardápios, até a definição de protocolos de serviço, equipamentos, utensílios, processos operacionais, cronogramas e ordens de serviço. Cada projeto é desenvolvido de acordo com sua demanda.",
+      "Os chefs e sócios fundadores da HCE reúnem conhecimento acadêmico e vivência de mercado nas áreas de gastronomia, serviços, hospitalidade, gestão e educação para oferecer uma curadoria fundamentada em critérios técnicos, operacionais e de qualidade. Nosso trabalho é oferecer ao cliente segurança nas decisões, clareza no planejamento e orientação especializada em todas as etapas de concepção do evento.",
+      "A curadoria pode envolver degustações, experiências de análise sensorial, aulas e encontros sobre vinhos, feiras gastronômicas, workshops, eventos corporativos e diferentes formatos de experiências relacionadas à gastronomia e à hospitalidade. Principais entregas do serviço:",
+    ],
+    entregas: [
+      "Concepção e desenho do evento.",
+      "Curadoria gastronômica e engenharia de cardápios.",
+      "Planejamento de alimentos e bebidas.",
+      "Definição de protocolos e formatos de serviço.",
+      "Dimensionamento de equipamentos, utensílios e insumos.",
+      "Planejamento operacional e ordens de serviço.",
+      "Elaboração de listas de compras e recomendações técnicas.",
+      "Indicação de fornecedores e equipes especializadas, conforme a necessidade.",
+    ],
+  },
 ];
 
 // Modelos de contratação — copy oficial (BAC_105, doc "como contratar").
@@ -271,6 +294,13 @@ export default function ServicosPage() {
                     {s.descricao.map((p, idx) => (
                       <p key={idx}>{p}</p>
                     ))}
+                    {s.entregas && (
+                      <ul className="list-disc space-y-1.5 pl-6 marker:text-brand-amber-dark">
+                        {s.entregas.map((e) => (
+                          <li key={e}>{e}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 </details>
               ))}
