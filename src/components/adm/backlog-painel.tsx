@@ -35,6 +35,8 @@ export type BacklogRow = {
   iniciadoTs: number | null;
   concluidoPorNome: string | null;
   concluidoFmt: string | null;
+  concluidoTs: number | null;
+  concluidoDia: string | null; // YYYY-MM-DD (fuso de São Paulo)
   canceladoPorNome: string | null;
   canceladoFmt: string | null;
 };
@@ -106,7 +108,25 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
   const [filtro, setFiltro] = useState("ativos");
   const [autor, setAutor] = useState("");
   const [busca, setBusca] = useState("");
-  const [ordem, setOrdem] = useState<"padrao" | "prazo">("padrao");
+  const [ordem, setOrdem] = useState<"padrao" | "prazo" | "conclusao">(
+    "padrao",
+  );
+  // Filtro por data de conclusão (YYYY-MM-DD, inclusivo nas duas pontas).
+  const [concDe, setConcDe] = useState("");
+  const [concAte, setConcAte] = useState("");
+
+  // Ao escolher uma data de conclusão, mostra os concluídos: nas abas Ativos,
+  // Aberto e Em andamento o resultado seria sempre vazio.
+  function mudarData(de: string, ate: string) {
+    setConcDe(de);
+    setConcAte(ate);
+    if (
+      (de || ate) &&
+      (filtro === "ativos" || filtro === "aberto" || filtro === "em_andamento")
+    ) {
+      setFiltro("concluido");
+    }
+  }
 
   const autores = useMemo(
     () =>
@@ -190,6 +210,15 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
       })
       .filter((it) => !autor || it.criadoPorNome === autor)
       .filter((it) => {
+        // Sem data de conclusão = fora quando há filtro por data. As datas são
+        // YYYY-MM-DD, então a comparação de texto equivale à de calendário.
+        if (!concDe && !concAte) return true;
+        if (!it.concluidoDia) return false;
+        if (concDe && it.concluidoDia < concDe) return false;
+        if (concAte && it.concluidoDia > concAte) return false;
+        return true;
+      })
+      .filter((it) => {
         if (!q) return true;
         return (
           it.titulo.toLowerCase().includes(q) ||
@@ -198,6 +227,14 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
         );
       })
       .sort((a, b) => {
+        // Ordenação por conclusão: mais recente primeiro; sem data por último.
+        if (ordem === "conclusao") {
+          if (a.concluidoTs === null && b.concluidoTs === null)
+            return a.criadoTs - b.criadoTs;
+          if (a.concluidoTs === null) return 1;
+          if (b.concluidoTs === null) return -1;
+          return b.concluidoTs - a.concluidoTs;
+        }
         // Ordenação por prazo: mais próximo primeiro; sem prazo sempre por último.
         if (ordem === "prazo") {
           if (a.prazoTs === null && b.prazoTs === null) return a.criadoTs - b.criadoTs;
@@ -223,7 +260,7 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
         if (pa !== 0) return pa;
         return a.criadoTs - b.criadoTs;
       });
-  }, [itens, filtro, autor, busca, ordem]);
+  }, [itens, filtro, autor, busca, ordem, concDe, concAte]);
 
   // Exportação (CSV / Excel) do que está filtrado na tela.
   function dadosExport(): { colunas: string[]; linhas: string[][] } {
@@ -399,12 +436,15 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <select
             value={ordem}
-            onChange={(e) => setOrdem(e.target.value as "padrao" | "prazo")}
+            onChange={(e) =>
+              setOrdem(e.target.value as "padrao" | "prazo" | "conclusao")
+            }
             className="hce-input sm:w-44"
             aria-label="Ordenar itens"
           >
             <option value="padrao">Ordem padrão</option>
             <option value="prazo">Por prazo</option>
+            <option value="conclusao">Por conclusão (recentes)</option>
           </select>
           <select
             value={autor}
@@ -426,6 +466,42 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
             className="hce-input sm:max-w-xs"
           />
         </div>
+      </div>
+
+      {/* DATA DE CONCLUSÃO */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="text-sm font-semibold text-ink">Concluído</span>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          de
+          <input
+            type="date"
+            value={concDe}
+            max={concAte || undefined}
+            onChange={(e) => mudarData(e.target.value, concAte)}
+            className="hce-input w-auto"
+            aria-label="Concluído a partir de"
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          até
+          <input
+            type="date"
+            value={concAte}
+            min={concDe || undefined}
+            onChange={(e) => mudarData(concDe, e.target.value)}
+            className="hce-input w-auto"
+            aria-label="Concluído até"
+          />
+        </label>
+        {(concDe || concAte) && (
+          <button
+            type="button"
+            onClick={() => mudarData("", "")}
+            className="text-sm font-semibold text-brand-blue underline-offset-2 hover:underline"
+          >
+            Limpar datas
+          </button>
+        )}
       </div>
 
       {/* EXPORTAR */}

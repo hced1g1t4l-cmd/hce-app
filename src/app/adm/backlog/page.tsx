@@ -21,6 +21,15 @@ const fmt = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
+// Dia (YYYY-MM-DD) no fuso de São Paulo, para o filtro por data de conclusão.
+// "en-CA" formata nativamente como ano-mês-dia.
+const fmtDia = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
 function temConteudo(html: string): boolean {
   // Considera vazio se não sobra texto nem imagem depois de limpar tags.
   if (/<img\b/i.test(html)) return true;
@@ -60,6 +69,8 @@ export default async function AdmBacklogPage() {
     iniciadoTs: r.iniciadoEm ? r.iniciadoEm.getTime() : null,
     concluidoPorNome: r.concluidoPorNome,
     concluidoFmt: r.concluidoEm ? fmt.format(r.concluidoEm) : null,
+    concluidoTs: r.concluidoEm ? r.concluidoEm.getTime() : null,
+    concluidoDia: r.concluidoEm ? fmtDia.format(r.concluidoEm) : null,
     canceladoPorNome: r.canceladoPorNome,
     canceladoFmt: r.canceladoEm ? fmt.format(r.canceladoEm) : null,
     };
