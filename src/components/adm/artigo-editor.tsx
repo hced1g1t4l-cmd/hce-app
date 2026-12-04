@@ -667,6 +667,12 @@ export function ArtigoEditor({ initial }: { initial?: ArtigoInit }) {
               placeholder="Ex.: Cris Leite"
               className="hce-input mt-1.5"
             />
+            <span className="mt-1 block text-xs text-muted">
+              Define a coluna do Feed: &ldquo;Cris Leite&rdquo; vai para a
+              Coluna da chef Cris Leite, &ldquo;Gio Gropello&rdquo; para a
+              Coluna do chef Gio Gropello e qualquer outro nome para a Coluna
+              de Convidados.
+            </span>
           </label>
           <label className="mt-4 block">
             <span className="text-sm font-semibold text-brand-blue">

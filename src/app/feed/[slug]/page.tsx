@@ -15,7 +15,7 @@ import {
   type ComentarioPublico,
 } from "@/components/site/comentarios-artigo";
 import { prisma } from "@/lib/db";
-import { dataLonga } from "@/lib/feed";
+import { colunaDoAutor, colunaPorSlug, dataLonga } from "@/lib/feed";
 import { getSessionUser } from "@/lib/auth-user";
 import {
   contagemZero,
@@ -81,6 +81,10 @@ export default async function ArtigoPage({
   });
 
   const data = artigo.publicadoEm ?? artigo.updatedAt;
+
+  // BAC_168: a matéria pertence à coluna do seu autor; os links de volta levam
+  // para essa coluna (colunaDoAutor sempre devolve um slug válido).
+  const coluna = colunaPorSlug(colunaDoAutor(artigo.autor))!;
 
   // Reações: contagem por tipo + a reação do usuário atual.
   const [gruposReacao, minhaReacaoRow, comentariosRows] = await Promise.all([
@@ -161,10 +165,10 @@ export default async function ArtigoPage({
             />
             <Container className="relative max-w-3xl">
               <Link
-                href="/feed"
+                href={`/feed/colunas/${coluna.slug}`}
                 className="text-sm font-semibold text-brand-amber transition-colors hover:text-brand-amber-dark"
               >
-                ← Feed HCE
+                ← {coluna.nome}
               </Link>
               <h1 className="mt-4 font-display text-3xl font-bold text-balance sm:text-4xl">
                 {artigo.titulo}
@@ -246,11 +250,11 @@ export default async function ArtigoPage({
                 Conhecer o +HCE
               </Button>
               <Button
-                href="/feed"
+                href={`/feed/colunas/${coluna.slug}`}
                 size="lg"
                 variant="blue"
               >
-                Ver mais artigos
+                Ver mais artigos da coluna
               </Button>
             </div>
           </Container>

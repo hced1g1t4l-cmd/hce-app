@@ -1,28 +1,27 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/site/container";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
-import { ArtigoCard, type FeedItem } from "@/components/site/feed-artigo-card";
-import { FeedCarrossel } from "@/components/site/feed-carrossel";
 import { FeedTracker } from "@/components/site/feed-tracker";
 import { TexturaAzul } from "@/components/site/textura-azul";
 import { prisma } from "@/lib/db";
-import { dataLonga } from "@/lib/feed";
+import { COLUNAS, colunaDoAutor, dataLonga } from "@/lib/feed";
 import { getSessionUser } from "@/lib/auth-user";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export const metadata: Metadata = {
-  title: "Feed HCE · Artigos e conteúdos",
+  title: "Feed HCE · Colunas",
   description:
-    "O Feed HCE reúne artigos, dicas e conteúdos sobre gastronomia, hospitalidade, gestão e A&B — conhecimento técnico em tom de matéria.",
+    "O Feed HCE reúne as colunas da chef Cris Leite, do chef Gio Gropello e de convidados, com artigos e conteúdos sobre gastronomia, alimentação, hospitalidade e gestão.",
   alternates: { canonical: "/feed" },
   openGraph: {
-    title: "Feed HCE · Artigos e conteúdos",
+    title: "Feed HCE · Colunas",
     description:
-      "Artigos, dicas e conteúdos sobre gastronomia, hospitalidade e gestão de A&B.",
+      "Colunas da chef Cris Leite, do chef Gio Gropello e de convidados sobre gastronomia, alimentação e hospitalidade.",
     url: "/feed",
   },
 };
@@ -41,14 +40,13 @@ export default async function FeedPage() {
     select: { id: true },
   });
 
+  // BAC_168: o Feed tem três ambientes (colunas). Aqui só o resumo de cada um;
+  // as publicações ficam em /feed/colunas/[coluna].
   const artigos = await prisma.artigo.findMany({
     where: { publicado: true },
     orderBy: [{ publicadoEm: "desc" }, { updatedAt: "desc" }],
     select: {
-      id: true,
-      slug: true,
       titulo: true,
-      resumo: true,
       capaUrl: true,
       autor: true,
       publicadoEm: true,
@@ -56,14 +54,17 @@ export default async function FeedPage() {
     },
   });
 
-  const itens: FeedItem[] = artigos.map((a) => ({
-    id: a.id,
-    slug: a.slug,
-    titulo: a.titulo,
-    resumo: a.resumo,
-    capaUrl: a.capaUrl,
-    meta: `${a.autor} · ${dataLonga(a.publicadoEm ?? a.updatedAt)}`,
-  }));
+  const resumo = COLUNAS.map((coluna) => {
+    const doAutor = artigos.filter((a) => colunaDoAutor(a.autor) === coluna.slug);
+    const ultimo = doAutor[0] ?? null; // lista já vem do mais recente
+    return {
+      coluna,
+      total: doAutor.length,
+      ultimoTitulo: ultimo?.titulo ?? null,
+      ultimaData: ultimo ? (ultimo.publicadoEm ?? ultimo.updatedAt) : null,
+      capaUrl: doAutor.find((a) => a.capaUrl)?.capaUrl ?? null,
+    };
+  });
 
   return (
     <>
@@ -96,32 +97,63 @@ export default async function FeedPage() {
           </Container>
         </section>
 
-        {/* LISTAGEM */}
+        {/* COLUNAS */}
         <section className="bg-surface-soft py-10 sm:py-14">
           <Container>
-            {itens.length === 0 ? (
-              <div className="mx-auto max-w-xl rounded-3xl border border-line bg-white p-12 text-center">
-                <h2 className="font-display text-2xl font-bold text-brand-blue">
-                  Em breve, os primeiros conteúdos
-                </h2>
-                <p className="mt-3 leading-relaxed text-muted">
-                  Estamos preparando as primeiras matérias do Feed HCE. Volte em
-                  breve — ou acompanhe a HCE nas redes sociais.
-                </p>
-              </div>
-            ) : (
-              <>
-                {/* Mobile: carrossel (último artigo já em foto + texto) */}
-                <FeedCarrossel items={itens} className="md:hidden" />
-
-                {/* Desktop/tablet: grade */}
-                <div className="hidden gap-8 md:grid md:grid-cols-2 lg:grid-cols-3">
-                  {itens.map((it) => (
-                    <ArtigoCard key={it.id} item={it} className="reveal" />
-                  ))}
-                </div>
-              </>
-            )}
+            <div className="grid gap-8 md:grid-cols-3">
+              {resumo.map(
+                ({ coluna, total, ultimoTitulo, ultimaData, capaUrl }) => (
+                  <article
+                    key={coluna.slug}
+                    className="reveal group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl motion-reduce:transform-none motion-reduce:transition-none"
+                  >
+                    <Link
+                      href={`/feed/colunas/${coluna.slug}`}
+                      className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-amber"
+                    >
+                      <div className="relative aspect-video bg-gradient-to-br from-brand-blue to-brand-blue-deep">
+                        {capaUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={capaUrl}
+                            alt=""
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="flex flex-1 flex-col p-6">
+                        <span className="font-display text-xs font-semibold tracking-widest text-brand-amber-dark uppercase">
+                          {total === 0
+                            ? "Em breve"
+                            : total === 1
+                              ? "1 publicação"
+                              : `${total} publicações`}
+                        </span>
+                        <h2 className="mt-2 font-display text-xl font-bold text-brand-blue">
+                          {coluna.nome}
+                        </h2>
+                        <p className="mt-3 flex-1 leading-relaxed text-muted">
+                          {coluna.descricao}
+                        </p>
+                        {ultimoTitulo && ultimaData ? (
+                          <p className="mt-5 text-xs tracking-wide text-muted uppercase">
+                            Mais recente: {ultimoTitulo} ·{" "}
+                            {dataLonga(ultimaData)}
+                          </p>
+                        ) : (
+                          <p className="mt-5 text-xs tracking-wide text-muted uppercase">
+                            {coluna.vazio}
+                          </p>
+                        )}
+                        <span className="mt-5 font-display text-sm font-semibold text-brand-blue transition-colors group-hover:text-brand-amber-dark">
+                          Ver coluna →
+                        </span>
+                      </div>
+                    </Link>
+                  </article>
+                ),
+              )}
+            </div>
           </Container>
         </section>
       </main>

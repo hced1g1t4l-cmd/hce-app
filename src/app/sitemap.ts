@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
+import { COLUNAS } from "@/lib/feed";
 
 export const dynamic = "force-dynamic";
 
@@ -94,5 +95,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Se o banco estiver indisponivel no build, publica so as rotas estaticas.
   }
 
-  return [...estaticas, ...artigos];
+  // BAC_168: um ambiente por coluna do Feed.
+  const colunas: MetadataRoute.Sitemap = COLUNAS.map((c) => ({
+    url: `${BASE_URL}/feed/colunas/${c.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.7,
+  }));
+
+  return [...estaticas, ...colunas, ...artigos];
 }
