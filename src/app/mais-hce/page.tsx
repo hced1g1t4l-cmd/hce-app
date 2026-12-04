@@ -56,14 +56,25 @@ export default function ClubePage() {
               Em breve
             </span>
             <h1 className="mx-auto mt-3 max-w-3xl font-display text-3xl font-bold text-balance text-white sm:text-5xl">
-              +HCE: conteúdo que vira resultado
+              +HCE | Conteúdo que desenvolve conhecimento
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/80">
-              Uma experiência de aprendizagem por assinatura, com receitas,
-              fichas técnicas, e-books e conteúdos desenvolvidos para fortalecer
-              a prática profissional em gastronomia. Uma comunidade para quem quer
-              evoluir na cozinha e na gestão do seu negócio, no seu ritmo.
-            </p>
+            <div className="mx-auto mt-5 max-w-3xl space-y-4 text-lg leading-relaxed text-white/80">
+              <p>
+                O +HCE é uma plataforma de conteúdo e aprendizagem em
+                gastronomia, criada para aproximar pessoas, profissionais e
+                empreendedores do conhecimento sobre alimentação, cozinha e
+                hospitalidade.
+              </p>
+              <p>
+                Por meio de colunas autorais dos chefs, cursos e publicações
+                digitais, reunimos conteúdos desenvolvidos por especialistas
+                para diferentes interesses e etapas de formação. São
+                experiências de aprendizagem voltadas tanto para quem deseja
+                descobrir e aprimorar habilidades na cozinha quanto para quem
+                busca desenvolver competências profissionais e fortalecer seu
+                negócio no mercado de gastronomia.
+              </p>
+            </div>
             <div className="mt-8 flex justify-center">
               <Button href="/avise-me" size="lg">
                 Quero ser avisado do lançamento
