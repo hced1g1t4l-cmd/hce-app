@@ -47,6 +47,7 @@ export type BacklogRow = {
   canceladoFmt: string | null;
   ramoHml: string | null;
   cicloHml: number;
+  caminhoHml: string | null;
   hmlUrl: string | null;
   hmlEstado: string | null;
   eventos: EventoRow[];
@@ -152,6 +153,8 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
   );
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
+  // Erro do fluxo de homologação, por item (exibido abaixo dos botões).
+  const [erroHml, setErroHml] = useState<Record<string, string | null>>({});
 
   // --- Edição ---
   const [editId, setEditId] = useState<string | null>(null);
@@ -594,7 +597,7 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
                 </div>
 
                 {/* AÇÕES por status */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 sm:max-w-[55%] sm:justify-end">
                   {it.status === "aberto" && (
                     <button
                       onClick={() => transicao(it.id, "iniciar")}
@@ -617,6 +620,7 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
                     it={it}
                     busy={busy}
                     onMutou={() => router.refresh()}
+                    onErro={(m) => setErroHml((e) => ({ ...e, [it.id]: m }))}
                   />
                   {statusAtivo(it.status) && it.status !== "em_homologacao" && it.status !== "homologado" && (
                     <button
@@ -651,6 +655,15 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
                 </div>
               </div>
 
+              {erroHml[it.id] && (
+                <p
+                  role="alert"
+                  className="mx-4 mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                >
+                  {erroHml[it.id]}
+                </p>
+              )}
+
               {expandido && (
                 <div className="border-t border-line px-4 py-4">
                   {it.temDescricao ? (
@@ -662,7 +675,7 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
                     <p className="text-sm text-muted">Sem descrição.</p>
                   )}
 
-                  <HmlDetalhes it={it} />
+                  <HmlDetalhes it={it} onMutou={() => router.refresh()} />
 
                   {/* Linha do tempo */}
                   <div className="mt-4 space-y-1 border-t border-line pt-3 text-xs text-muted">

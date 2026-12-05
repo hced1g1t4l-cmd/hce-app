@@ -24,6 +24,7 @@ export type HmlItem = {
   status: string;
   ramoHml: string | null;
   cicloHml: number;
+  caminhoHml: string | null;
   hmlUrl: string | null;
   hmlEstado: string | null;
   eventos: EventoRow[];
@@ -41,7 +42,7 @@ export async function chamarHml(
   id: string,
   acao: HomologacaoAcao,
   extra: Record<string, unknown> = {},
-): Promise<{ ok: boolean; error?: string; aceito?: boolean }> {
+): Promise<{ ok: boolean; status: number; error?: string; aceito?: boolean }> {
   try {
     const res = await fetch(`/api/adm/backlog/${id}/homologacao`, {
       method: "POST",
@@ -52,10 +53,19 @@ export async function chamarHml(
       error?: string;
       aceito?: boolean;
     };
-    return { ok: res.ok, error: d.error, aceito: d.aceito };
+    return { ok: res.ok, status: res.status, error: d.error, aceito: d.aceito };
   } catch {
-    return { ok: false, error: "Falha de conexão. Tente novamente." };
+    return { ok: false, status: 0, error: "Falha de conexão. Tente novamente." };
   }
+}
+
+// Pergunta a pagina que o link de homologacao deve abrir. null = cancelou.
+function pedirCaminho(pergunta: string, atual: string | null): string | null {
+  const r = window.prompt(
+    `${pergunta}\n\nPágina para testar (opcional), ex.: /adm/pautas. Deixe vazio para abrir a home.`,
+    atual ?? "",
+  );
+  return r === null ? null : r.trim();
 }
 
 // ------------------------------------------------------------------ botoes
@@ -64,13 +74,17 @@ export function HmlAcoes({
   it,
   busy,
   onMutou,
+  onErro,
 }: {
   it: HmlItem;
   busy: boolean;
   onMutou: () => void;
+  // O erro e exibido pelo card, abaixo da linha de botoes (fora do flex dos
+  // botoes, para nao desmontar o layout).
+  onErro: (mensagem: string | null) => void;
 }) {
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const setErro = onErro;
   const [modal, setModal] = useState<"reprovar" | "motivo" | null>(null);
   const trava = busy || ocupado;
 
@@ -80,8 +94,10 @@ export function HmlAcoes({
     const r = await chamarHml(it.id, acao, extra);
     setOcupado(false);
     if (!r.ok) setErro(r.error ?? "Não foi possível concluir a ação.");
-    // Mesmo com falha de publicação o item mudou (aceito): atualiza a lista.
-    if (r.ok || r.aceito) onMutou();
+    // Atualiza a lista quando o item mudou (inclusive aceito com falha de
+    // publicação) e quando a tela estava desatualizada (409: outro admin, outra
+    // aba ou o script já mudou o status).
+    if (r.ok || r.aceito || r.status === 409) onMutou();
     return r.ok;
   }
 
@@ -155,13 +171,11 @@ export function HmlAcoes({
           type="button"
           disabled={trava}
           onClick={() => {
-            if (
-              window.confirm(
-                `Liberar ${it.codigo} para homologação de novo (ciclo ${it.cicloHml + 1})? O ramo ${it.ramoHml ?? ""} precisa estar atualizado no GitHub.`,
-              )
-            ) {
-              void rodar("liberar");
-            }
+            const caminho = pedirCaminho(
+              `Liberar ${it.codigo} para homologação de novo (ciclo ${it.cicloHml + 1})? O ramo ${it.ramoHml ?? ""} precisa estar atualizado no GitHub.`,
+              it.caminhoHml,
+            );
+            if (caminho !== null) void rodar("liberar", { caminho });
           }}
           className={`${base} bg-violet-600 text-white hover:bg-violet-700`}
         >
@@ -174,13 +188,11 @@ export function HmlAcoes({
           type="button"
           disabled={trava}
           onClick={() => {
-            if (
-              window.confirm(
-                `Liberar ${it.codigo} para homologação? As alterações precisam estar no ramo hml/bac-NNN no GitHub.`,
-              )
-            ) {
-              void rodar("liberar");
-            }
+            const caminho = pedirCaminho(
+              `Liberar ${it.codigo} para homologação? As alterações precisam estar no ramo hml/bac-NNN no GitHub.`,
+              it.caminhoHml,
+            );
+            if (caminho !== null) void rodar("liberar", { caminho });
           }}
           className={`${base} bg-violet-600 text-white hover:bg-violet-700`}
         >
@@ -209,14 +221,6 @@ export function HmlAcoes({
         </>
       )}
 
-      {erro && (
-        <p
-          role="alert"
-          className="basis-full rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
-        >
-          {erro}
-        </p>
-      )}
 
       {modal && (
         <MotivoModal
@@ -327,7 +331,13 @@ function MotivoModal({
 
 // --------------------------------------------------------------- historico
 
-export function HmlDetalhes({ it }: { it: HmlItem }) {
+export function HmlDetalhes({
+  it,
+  onMutou,
+}: {
+  it: HmlItem;
+  onMutou: () => void;
+}) {
   const temHistorico = it.eventos.length > 0;
   if (!temHistorico && !it.ramoHml) return null;
 
@@ -365,6 +375,12 @@ export function HmlDetalhes({ it }: { it: HmlItem }) {
         )}
       </div>
 
+      {(it.status === "em_homologacao" ||
+        it.status === "em_ajustes" ||
+        it.status === "nao_homologado") && (
+        <CaminhoEditor it={it} onMutou={onMutou} />
+      )}
+
       {!temHistorico && (
         <p className="mt-2 text-xs text-muted">Ainda sem histórico.</p>
       )}
@@ -401,5 +417,52 @@ export function HmlDetalhes({ it }: { it: HmlItem }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function CaminhoEditor({ it, onMutou }: { it: HmlItem; onMutou: () => void }) {
+  const [valor, setValor] = useState(it.caminhoHml ?? "");
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const mudou = valor.trim() !== (it.caminhoHml ?? "");
+
+  return (
+    <form
+      className="mt-3 flex flex-wrap items-end gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setSalvando(true);
+        setErro(null);
+        const r = await chamarHml(it.id, "definir_caminho", { caminho: valor.trim() });
+        setSalvando(false);
+        if (!r.ok) return setErro(r.error ?? "Não foi possível salvar.");
+        onMutou();
+      }}
+    >
+      <label className="block">
+        <span className="text-xs font-semibold text-violet-900">
+          Página para testar
+        </span>
+        <input
+          value={valor}
+          onChange={(e) => setValor(e.target.value)}
+          maxLength={200}
+          placeholder="/adm/pautas (vazio = home)"
+          className="hce-input mt-1 w-64 py-1.5 font-mono text-xs"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={salvando || !mudou}
+        className="rounded-full bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-violet-700 disabled:opacity-60"
+      >
+        {salvando ? "Salvando…" : "Salvar página"}
+      </button>
+      {erro && (
+        <p role="alert" className="basis-full text-xs font-medium text-red-700">
+          {erro}
+        </p>
+      )}
+    </form>
   );
 }

@@ -145,7 +145,24 @@ export type HomologacaoAcao =
   | "reprovar"
   | "editar_motivo"
   | "iniciar_ajustes"
-  | "publicar";
+  | "publicar"
+  | "definir_caminho";
+
+// Pagina a abrir na copia de homologacao: caminho relativo do proprio site
+// (comeca com "/", sem dominio), para o link nunca levar a outro site.
+export function caminhoValido(v: unknown): v is string {
+  return (
+    typeof v === "string" &&
+    v.length <= 200 &&
+    /^\/(?!\/)[A-Za-z0-9/_\-.~?=&%#]*$/.test(v)
+  );
+}
+
+// URL final do botao "Abrir homologacao": copia + pagina do item.
+export function urlHomologacao(base: string | null, caminho: string | null): string | null {
+  if (!base) return null;
+  return caminho ? base.replace(/\/$/, "") + caminho : base;
+}
 
 // Ramo git de homologacao de um item: hml/bac-170. Prefixo fixo "hml/": o
 // merge pelo adm so aceita ramos com esse prefixo (nunca main ou outro ramo).

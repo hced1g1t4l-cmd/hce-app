@@ -2,6 +2,11 @@
 // Preferencia: Cloudflare Turnstile (igual RQTTE). Fallback: reCAPTCHA v2.
 
 export async function verifyCaptcha(token: string | undefined): Promise<boolean> {
+  // Copia de homologacao (preview da Vercel): sem captcha, porque a chave so
+  // aceita o dominio oficial. Continuam valendo o rate limit por IP e o
+  // bloqueio de conta por tentativas.
+  if (process.env.VERCEL_ENV === "preview") return true;
+
   const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
   const turnstileSite = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const recaptchaSecret = process.env.RECAPTCHA_SECRET_KEY;

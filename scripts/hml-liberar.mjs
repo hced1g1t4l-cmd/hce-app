@@ -2,7 +2,8 @@
 // Faz o mesmo que o botão "Liberar para homologação" do /adm/backlog (use depois
 // de enviar o ramo hml/bac-NNN ao GitHub). Registra o evento no histórico.
 //
-// Uso:  node --env-file=.env scripts/hml-liberar.mjs BAC_170 [autor]
+// Uso:  node --env-file=.env scripts/hml-liberar.mjs BAC_170 [--caminho=/adm/pautas] [--autor="Nome"]
+//       --caminho: página que o link "Abrir homologação" abre (padrão: a home).
 //
 // Antes de mexer no banco, confere no GitHub se o ramo existe e tem commits a
 // mais que main (mesma regra da API). Usa GITHUB_TOKEN, se houver no ambiente;
@@ -16,15 +17,25 @@ import { PrismaClient } from "@prisma/client";
 const REPO = process.env.GITHUB_REPO?.trim() || "hced1g1t4l-cmd/hce-app";
 const BASE = process.env.GITHUB_BASE_BRANCH?.trim() || "main";
 
-const [, , codigoArg, autorArg] = process.argv;
-const m = /^BAC_(\d{1,6})$/i.exec(codigoArg ?? "");
+const args = process.argv.slice(2);
+const opcao = (nome) =>
+  args.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3).trim() || null;
+const m = /^BAC_(\d{1,6})$/i.exec(args.find((a) => !a.startsWith("--")) ?? "");
 if (!m) {
-  console.error("Uso: node --env-file=.env scripts/hml-liberar.mjs BAC_NNN [autor]");
+  console.error(
+    "Uso: node --env-file=.env scripts/hml-liberar.mjs BAC_NNN [--caminho=/adm/pautas] [--autor=\"Nome\"]",
+  );
   process.exit(1);
 }
 const num = Number(m[1]);
 const codigo = `BAC_${String(num).padStart(3, "0")}`;
-const autor = autorArg?.trim() || "Cursor (agente)";
+const autor = opcao("autor") || "Cursor (agente)";
+// Mesma regra de src/lib/backlog.ts (caminhoValido): caminho do próprio site.
+const caminho = opcao("caminho");
+if (caminho && !/^\/(?!\/)[A-Za-z0-9/_\-.~?=&%#]*$/.test(caminho)) {
+  console.error("Página inválida. Use um caminho do site, ex.: /adm/pautas.");
+  process.exit(1);
+}
 
 // Devolve { aFrente } ou lança erro com mensagem clara.
 async function compararNoGithub(ramo) {
@@ -64,7 +75,14 @@ try {
   // Mesmo critério do painel: código = posição por data de criação.
   const itens = await prisma.backlogItem.findMany({
     orderBy: { createdAt: "asc" },
-    select: { id: true, titulo: true, status: true, ramoHml: true, cicloHml: true },
+    select: {
+      id: true,
+      titulo: true,
+      status: true,
+      ramoHml: true,
+      cicloHml: true,
+      caminhoHml: true,
+    },
   });
   const item = itens[num - 1];
   if (!item) throw new Error(`Item ${codigo} não encontrado.`);
@@ -82,7 +100,12 @@ try {
   const ciclo = item.cicloHml + 1;
   const r = await prisma.backlogItem.updateMany({
     where: { id: item.id, status: item.status },
-    data: { status: "em_homologacao", ramoHml: ramo, cicloHml: ciclo },
+    data: {
+      status: "em_homologacao",
+      ramoHml: ramo,
+      cicloHml: ciclo,
+      caminhoHml: caminho ?? item.caminhoHml ?? null,
+    },
   });
   if (r.count === 0) throw new Error("O item mudou de status durante a operação.");
   await prisma.backlogEvento.create({
@@ -90,7 +113,7 @@ try {
       itemId: item.id,
       tipo: "liberado_homologacao",
       ciclo,
-      detalhe: `Ramo ${ramo} (${aFrente} commit(s) a mais que ${BASE})`,
+      detalhe: `Ramo ${ramo} (${aFrente} commit(s) a mais que ${BASE})${caminho ? ` · página ${caminho}` : ""}`,
       autorNome: autor,
     },
   });

@@ -4,9 +4,11 @@ import { getAdmin, logAdm } from "@/lib/adm";
 import { prisma } from "@/lib/db";
 import { getClientIp } from "@/lib/anti-bot";
 import {
+  caminhoValido,
   codigoBacklog,
   ramoPadrao,
   ramoValido,
+  statusInfo,
   type EventoTipo,
   type HomologacaoAcao,
 } from "@/lib/backlog";
@@ -25,6 +27,7 @@ import {
 //  nao_homologado --editar_motivo--> (mesmo status)
 //  nao_homologado / homologado --iniciar_ajustes--> em_ajustes
 //  homologado --publicar--> tenta o merge de novo
+//  definir_caminho: troca a pagina que o link de homologacao abre
 //
 // Toda transicao usa updateMany com o status esperado: clique duplo ou duas
 // abas nao fazem a mesma transicao (nem o merge) duas vezes.
@@ -39,6 +42,7 @@ const ACOES: HomologacaoAcao[] = [
   "editar_motivo",
   "iniciar_ajustes",
   "publicar",
+  "definir_caminho",
 ];
 
 const motivoSchema = z
@@ -107,7 +111,7 @@ export async function POST(
   if (acao === "liberar") {
     if (item.status !== "em_andamento" && item.status !== "em_ajustes") {
       return erro(
-        "Só dá para liberar para homologação um item em andamento ou em ajustes.",
+        `O item já está "${statusInfo(item.status).label}". Só dá para liberar para homologação um item em andamento ou em ajustes. A lista foi atualizada.`,
         409,
       );
     }
@@ -117,6 +121,13 @@ export async function POST(
         : (item.ramoHml ?? ramoPadrao(num));
     if (!ramoValido(ramo)) {
       return erro("Ramo inválido. Use o formato hml/bac-NNN.");
+    }
+    const caminho =
+      typeof body.caminho === "string" && body.caminho.trim()
+        ? body.caminho.trim()
+        : item.caminhoHml;
+    if (caminho && !caminhoValido(caminho)) {
+      return erro("Página inválida. Use um caminho do site, ex.: /adm/pautas.");
     }
 
     // O ramo precisa existir e ter commits a mais que main: sem isso o
@@ -134,11 +145,32 @@ export async function POST(
     const ciclo = item.cicloHml + 1;
     const r = await prisma.backlogItem.updateMany({
       where: { id, status: item.status },
-      data: { status: "em_homologacao", ramoHml: ramo, cicloHml: ciclo },
+      data: {
+        status: "em_homologacao",
+        ramoHml: ramo,
+        cicloHml: ciclo,
+        caminhoHml: caminho ?? null,
+      },
     });
     if (r.count === 0) return erro("O item mudou de status. Atualize a página.", 409);
-    await evento("liberado_homologacao", ciclo, { detalhe: `Ramo ${ramo}` });
+    await evento("liberado_homologacao", ciclo, {
+      detalhe: `Ramo ${ramo}${caminho ? ` · página ${caminho}` : ""}`,
+    });
     await log(`ciclo ${ciclo}, ramo ${ramo}`);
+    return NextResponse.json({ ok: true });
+  }
+
+  // -------------------------------------------------------- definir_caminho
+  if (acao === "definir_caminho") {
+    const bruto = typeof body.caminho === "string" ? body.caminho.trim() : "";
+    if (bruto && !caminhoValido(bruto)) {
+      return erro("Página inválida. Use um caminho do site, ex.: /adm/pautas.");
+    }
+    await prisma.backlogItem.update({
+      where: { id },
+      data: { caminhoHml: bruto || null },
+    });
+    await log(`página ${bruto || "(home)"}`);
     return NextResponse.json({ ok: true });
   }
 

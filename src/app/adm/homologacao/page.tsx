@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/adm";
 import { prisma } from "@/lib/db";
-import { codigoBacklog, statusInfo, STATUS_HOMOLOGACAO } from "@/lib/backlog";
+import {
+  codigoBacklog,
+  statusInfo,
+  STATUS_HOMOLOGACAO,
+  urlHomologacao,
+} from "@/lib/backlog";
 import {
   configGithub,
   diagnosticoGithub,
@@ -30,7 +35,14 @@ export default async function AdmHomologacaoPage() {
 
   const todos = await prisma.backlogItem.findMany({
     orderBy: { createdAt: "asc" },
-    select: { id: true, titulo: true, status: true, ramoHml: true, cicloHml: true },
+    select: {
+      id: true,
+      titulo: true,
+      status: true,
+      ramoHml: true,
+      cicloHml: true,
+      caminhoHml: true,
+    },
   });
   const itens = todos
     .map((r, i) => ({ ...r, codigo: codigoBacklog(i + 1) }))
@@ -108,6 +120,7 @@ export default async function AdmHomologacaoPage() {
           )}
           {itens.map((it) => {
             const p = previews.get(it.id);
+            const link = urlHomologacao(p?.url ?? null, it.caminhoHml);
             const e = p ? ESTADO[p.estado] : null;
             const s = statusInfo(it.status);
             return (
@@ -130,12 +143,17 @@ export default async function AdmHomologacaoPage() {
                 {it.ramoHml && (
                   <p className="mt-0.5 text-xs text-muted">
                     Ramo <code>{it.ramoHml}</code>
+                    {it.caminhoHml && (
+                      <>
+                        {" "}· abre em <code>{it.caminhoHml}</code>
+                      </>
+                    )}
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {p?.url && (
+                  {link && (
                     <a
-                      href={p.url}
+                      href={link}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="rounded-full bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-violet-700"
