@@ -92,9 +92,15 @@ export async function previewDoRamo(ramo: string): Promise<Preview> {
     if (!rRamo.ok) {
       return { ramoExiste: null, url: null, estado: "indisponivel" };
     }
+    // A Vercel registra o deployment com ref = SHA do commit (nao o nome do
+    // ramo); por isso a busca e pelo commit mais recente do ramo.
+    const { commit } = (await rRamo.json()) as { commit?: { sha?: string } };
+    if (!commit?.sha) {
+      return { ramoExiste: true, url: null, estado: "indisponivel" };
+    }
 
     const rDep = await gh(
-      `/repos/${repo}/deployments?ref=${encodeURIComponent(ramo)}&per_page=5`,
+      `/repos/${repo}/deployments?sha=${commit.sha}&per_page=5`,
     );
     if (!rDep.ok) return { ramoExiste: true, url: null, estado: "indisponivel" };
     const deps = (await rDep.json()) as { id: number }[];
