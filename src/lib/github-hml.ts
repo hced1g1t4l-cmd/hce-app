@@ -40,6 +40,34 @@ async function gh(
   });
 }
 
+// Diagnostico da configuracao para o /adm/homologacao. Nunca devolve o valor
+// do token: so se existe, o tamanho e a resposta do GitHub (codigo HTTP).
+export async function diagnosticoGithub() {
+  const { token, repo, base } = configGithub();
+  const nomesGithub = Object.keys(process.env)
+    .filter((k) => k.toUpperCase().includes("GITHUB"))
+    .sort();
+  let respostaRepo: number | null = null;
+  if (token) {
+    try {
+      respostaRepo = (await gh(`/repos/${repo}`)).status;
+    } catch {
+      respostaRepo = null;
+    }
+  }
+  return {
+    ambiente: process.env.VERCEL_ENV ?? "local",
+    commit: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7) || null,
+    tokenPresente: Boolean(token),
+    tamanhoToken: token.length,
+    prefixoValido: token.startsWith("github_pat_") || token.startsWith("ghp_"),
+    nomesGithub,
+    repo,
+    base,
+    respostaRepo,
+  };
+}
+
 export type Preview = {
   /** O ramo existe no GitHub? null = nao foi possivel verificar. */
   ramoExiste: boolean | null;

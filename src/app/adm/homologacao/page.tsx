@@ -2,7 +2,12 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/adm";
 import { prisma } from "@/lib/db";
 import { codigoBacklog, statusInfo, STATUS_HOMOLOGACAO } from "@/lib/backlog";
-import { configGithub, previewDoRamo, type Preview } from "@/lib/github-hml";
+import {
+  configGithub,
+  diagnosticoGithub,
+  previewDoRamo,
+  type Preview,
+} from "@/lib/github-hml";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,6 +26,7 @@ const ESTADO: Record<string, { texto: string; cls: string }> = {
 export default async function AdmHomologacaoPage() {
   await requireAdmin();
   const gh = configGithub();
+  const diag = await diagnosticoGithub();
 
   const todos = await prisma.backlogItem.findMany({
     orderBy: { createdAt: "asc" },
@@ -59,6 +65,40 @@ export default async function AdmHomologacaoPage() {
             aceitar. Veja o passo a passo com o time técnico.
           </p>
         )}
+
+        <details className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-sm" open={!gh.ok || diag.respostaRepo !== 200}>
+          <summary className="cursor-pointer font-semibold text-brand-blue">
+            Diagnóstico da configuração
+          </summary>
+          <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[auto_1fr]">
+            <dt className="text-muted">Ambiente deste deploy</dt>
+            <dd className="font-mono">{diag.ambiente}</dd>
+            <dt className="text-muted">Commit deste deploy</dt>
+            <dd className="font-mono">{diag.commit ?? "—"}</dd>
+            <dt className="text-muted">GITHUB_TOKEN presente</dt>
+            <dd className="font-mono">
+              {diag.tokenPresente
+                ? `sim (${diag.tamanhoToken} caracteres${diag.prefixoValido ? "" : ", formato inesperado"})`
+                : "não"}
+            </dd>
+            <dt className="text-muted">Variáveis com “GITHUB” no nome</dt>
+            <dd className="font-mono">{diag.nomesGithub.length ? diag.nomesGithub.join(", ") : "nenhuma"}</dd>
+            <dt className="text-muted">Repositório / branch base</dt>
+            <dd className="font-mono">{diag.repo} → {diag.base}</dd>
+            <dt className="text-muted">Resposta do GitHub</dt>
+            <dd className="font-mono">
+              {diag.respostaRepo === null
+                ? "não testado"
+                : diag.respostaRepo === 200
+                  ? "200 (token válido)"
+                  : diag.respostaRepo === 401
+                    ? "401 (token inválido ou expirado)"
+                    : diag.respostaRepo === 404
+                      ? "404 (token sem acesso ao repositório)"
+                      : String(diag.respostaRepo)}
+            </dd>
+          </dl>
+        </details>
 
         <div className="mt-6 space-y-3">
           {itens.length === 0 && (
