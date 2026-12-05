@@ -22,6 +22,7 @@ const GRUPOS: GrupoNav[] = [
     titulo: "Conteúdo",
     itens: [
       { href: "/adm/feed", label: "Feed HCE" },
+      { href: "/adm/pautas", label: "Radar de pautas" },
       { href: "/adm/comentarios", label: "Comentários" },
       { href: "/adm/depoimentos", label: "Depoimentos" },
       { href: "/adm/na-midia", label: "Na Mídia" },

@@ -239,6 +239,7 @@ model Artigo {
   reacoes     ArtigoReacao[]
   comentarios Comentario[]
   acessos     FeedAcesso[]
+  pautas      PautaTermo[]
 
   @@index([publicado, publicadoEm])
 }
@@ -628,4 +629,25 @@ model NotaFiscal {
   updatedAt   DateTime  @updatedAt
 
   pagamento Pagamento @relation(fields: [pagamentoId], references: [id], onDelete: Cascade)
+}
+
+// Radar de pautas (/adm/pautas, BAC_146): termos de busca que orientam a linha
+// editorial do Feed. A tendencia e consultada no Google Trends (link pronto);
+// quando a pauta vira artigo, o artigo fica ligado para medir a leitura.
+model PautaTermo {
+  id        String  @id @default(cuid())
+  termo     String
+  termoNorm String  @unique // minusculo, sem acento: evita termo duplicado
+  tema      String  @default("operacao")
+  status    String  @default("ideia") // ideia | pauta | producao | publicado | descartado
+  notas     String? @db.Text
+
+  artigoId String?
+  artigo   Artigo? @relation(fields: [artigoId], references: [id], onDelete: SetNull)
+
+  criadoPorNome String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, createdAt])
 }
