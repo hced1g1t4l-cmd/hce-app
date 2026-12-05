@@ -131,6 +131,51 @@ export async function previewDoRamo(ramo: string): Promise<Preview> {
   }
 }
 
+export type ComparacaoRamo =
+  | { ok: true; aFrente: number; atras: number }
+  | { ok: false; motivo: "sem_token" | "ramo_ausente" | "erro"; mensagem: string };
+
+// Compara o ramo de homologacao com a base (main): quantos commits ele tem a
+// mais (aFrente) e a menos (atras). Liberar exige aFrente > 0.
+export async function compararRamo(ramo: string): Promise<ComparacaoRamo> {
+  const { ok, repo, base } = configGithub();
+  if (!ok) {
+    return {
+      ok: false,
+      motivo: "sem_token",
+      mensagem: "GITHUB_TOKEN não configurado na Vercel; não dá para verificar o ramo.",
+    };
+  }
+  if (!ramoValido(ramo)) {
+    return { ok: false, motivo: "erro", mensagem: "Nome de ramo inválido." };
+  }
+  try {
+    const r = await gh(`/repos/${repo}/compare/${base}...${ramo}`);
+    if (r.status === 404) {
+      return {
+        ok: false,
+        motivo: "ramo_ausente",
+        mensagem: `O ramo ${ramo} ainda não existe no GitHub. Envie as alterações para esse ramo antes de liberar.`,
+      };
+    }
+    if (!r.ok) {
+      return {
+        ok: false,
+        motivo: "erro",
+        mensagem: `Não foi possível verificar o ramo no GitHub (resposta ${r.status}). Tente novamente.`,
+      };
+    }
+    const j = (await r.json()) as { ahead_by?: number; behind_by?: number };
+    return { ok: true, aFrente: j.ahead_by ?? 0, atras: j.behind_by ?? 0 };
+  } catch {
+    return {
+      ok: false,
+      motivo: "erro",
+      mensagem: "Falha de conexão com o GitHub ao verificar o ramo. Tente novamente.",
+    };
+  }
+}
+
 export type ResultadoMerge =
   | { ok: true; sha: string | null; jaIncorporado: boolean }
   | { ok: false; motivo: "sem_token" | "ramo_ausente" | "conflito" | "erro"; mensagem: string };

@@ -11,9 +11,9 @@ import {
   type HomologacaoAcao,
 } from "@/lib/backlog";
 import {
+  compararRamo,
   configGithub,
   mergearRamo,
-  previewDoRamo,
   removerRamo,
 } from "@/lib/github-hml";
 
@@ -119,16 +119,16 @@ export async function POST(
       return erro("Ramo inválido. Use o formato hml/bac-NNN.");
     }
 
-    // Se o GitHub esta configurado, exige que o ramo exista (senao a
-    // homologacao nao teria o que mostrar).
-    if (configGithub().ok) {
-      const p = await previewDoRamo(ramo);
-      if (p.ramoExiste === false) {
-        return erro(
-          `O ramo ${ramo} ainda não existe no GitHub. Envie as alterações para esse ramo antes de liberar.`,
-          409,
-        );
-      }
+    // O ramo precisa existir e ter commits a mais que main: sem isso o
+    // ambiente seria uma copia da producao sem ajuste nenhum. Sem como
+    // verificar (token ausente, GitHub fora), a liberacao e recusada.
+    const cmp = await compararRamo(ramo);
+    if (!cmp.ok) return erro(cmp.mensagem, cmp.motivo === "erro" ? 502 : 409);
+    if (cmp.aFrente === 0) {
+      return erro(
+        `O ramo ${ramo} não tem nenhuma alteração em relação a ${configGithub().base}. Não há o que homologar.`,
+        409,
+      );
     }
 
     const ciclo = item.cicloHml + 1;

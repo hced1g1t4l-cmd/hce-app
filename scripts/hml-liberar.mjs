@@ -4,11 +4,17 @@
 //
 // Uso:  node --env-file=.env scripts/hml-liberar.mjs BAC_170 [autor]
 //
-// Segurança: não imprime variáveis de ambiente nem a conexão com o banco.
+// Antes de mexer no banco, confere no GitHub se o ramo existe e tem commits a
+// mais que main (mesma regra da API). Usa GITHUB_TOKEN, se houver no ambiente;
+// senão, o GitHub CLI (`gh`) já autenticado. Sem como verificar, recusa.
+//
+// Segurança: não imprime variáveis de ambiente, token nem conexão com o banco.
 
+import { execFileSync } from "node:child_process";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const REPO = process.env.GITHUB_REPO?.trim() || "hced1g1t4l-cmd/hce-app";
+const BASE = process.env.GITHUB_BASE_BRANCH?.trim() || "main";
 
 const [, , codigoArg, autorArg] = process.argv;
 const m = /^BAC_(\d{1,6})$/i.exec(codigoArg ?? "");
@@ -17,8 +23,43 @@ if (!m) {
   process.exit(1);
 }
 const num = Number(m[1]);
+const codigo = `BAC_${String(num).padStart(3, "0")}`;
 const autor = autorArg?.trim() || "Cursor (agente)";
 
+// Devolve { aFrente } ou lança erro com mensagem clara.
+async function compararNoGithub(ramo) {
+  const caminho = `repos/${REPO}/compare/${BASE}...${ramo}`;
+  const token = process.env.GITHUB_TOKEN?.trim();
+  if (token) {
+    const r = await fetch(`https://api.github.com/${caminho}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "hce-hml-liberar",
+      },
+    });
+    if (r.status === 404) throw new Error(`O ramo ${ramo} não existe no GitHub.`);
+    if (!r.ok) throw new Error(`GitHub respondeu ${r.status} ao verificar o ramo.`);
+    const j = await r.json();
+    return { aFrente: j.ahead_by ?? 0 };
+  }
+  try {
+    const saida = execFileSync("gh", ["api", caminho, "--jq", ".ahead_by"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return { aFrente: Number(saida.trim()) || 0 };
+  } catch (e) {
+    const msg = String(e?.stderr ?? "");
+    if (/404|Not Found/i.test(msg)) throw new Error(`O ramo ${ramo} não existe no GitHub.`);
+    throw new Error(
+      "Não foi possível verificar o ramo no GitHub (sem GITHUB_TOKEN e o `gh` falhou).",
+    );
+  }
+}
+
+const prisma = new PrismaClient();
 try {
   // Mesmo critério do painel: código = posição por data de criação.
   const itens = await prisma.backlogItem.findMany({
@@ -26,12 +67,18 @@ try {
     select: { id: true, titulo: true, status: true, ramoHml: true, cicloHml: true },
   });
   const item = itens[num - 1];
-  if (!item) throw new Error(`Item BAC_${String(num).padStart(3, "0")} não encontrado.`);
+  if (!item) throw new Error(`Item ${codigo} não encontrado.`);
+
+  const ramo = item.ramoHml ?? `hml/bac-${String(num).padStart(3, "0")}`;
+  const { aFrente } = await compararNoGithub(ramo);
+  if (aFrente === 0) {
+    throw new Error(`O ramo ${ramo} não tem nenhuma alteração em relação a ${BASE}.`);
+  }
+
   if (!["aberto", "em_andamento", "em_ajustes"].includes(item.status)) {
     throw new Error(`Status atual "${item.status}" não permite liberar para homologação.`);
   }
 
-  const ramo = item.ramoHml ?? `hml/bac-${String(num).padStart(3, "0")}`;
   const ciclo = item.cicloHml + 1;
   const r = await prisma.backlogItem.updateMany({
     where: { id: item.id, status: item.status },
@@ -43,11 +90,11 @@ try {
       itemId: item.id,
       tipo: "liberado_homologacao",
       ciclo,
-      detalhe: `Ramo ${ramo}`,
+      detalhe: `Ramo ${ramo} (${aFrente} commit(s) a mais que ${BASE})`,
       autorNome: autor,
     },
   });
-  console.log(`OK: BAC_${String(num).padStart(3, "0")} em homologação (ciclo ${ciclo}, ramo ${ramo}).`);
+  console.log(`OK: ${codigo} em homologação (ciclo ${ciclo}, ramo ${ramo}, ${aFrente} commit(s)).`);
 } catch (e) {
   console.error("Erro:", e instanceof Error ? e.message : e);
   process.exitCode = 1;
