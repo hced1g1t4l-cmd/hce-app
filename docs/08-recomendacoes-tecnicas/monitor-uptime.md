@@ -29,20 +29,29 @@ pode gerar falso alerta.
 O monitor deve usar a checagem **por palavra-chave** (texto na resposta), não só
 o status HTTP. Assim o alerta dispara também se alguém mudar a rota sem querer.
 
-## Passo a passo
+## Passo a passo (UptimeRobot)
 
-Serviços com plano gratuito: UptimeRobot e Better Stack. Confira nos termos de
-cada um se o plano gratuito permite uso comercial antes de escolher.
+Escolhido por ser simples. O plano gratuito permite uso comercial, não pede
+cartão e inclui monitor por palavra-chave, checagem a cada 5 minutos, alerta por
+e-mail e o aplicativo de celular (conferido em uptimerobot.com/pricing em
+05/12/2026). Antes de alertar, ele refaz a checagem de outros data centers, o que
+evita alarme falso.
 
-1. Crie a conta com o e-mail da HCE que será avisado (ver "Quem recebe").
-2. Crie um monitor novo do tipo **palavra-chave** (keyword).
+1. Crie a conta em uptimerobot.com com o e-mail que vai receber os alertas
+   (ver "Quem recebe") e confirme o e-mail.
+2. Clique em **New monitor** e escolha o tipo **Keyword**.
 3. Endereço: `https://www.hcegastronomia.com/api/health`.
 4. Palavra-chave: `"db":"connected"` (com as aspas, sem espaços).
-5. Regra: alertar quando a palavra **não** aparecer.
-6. Intervalo: 5 minutos (ou o menor que o plano gratuito oferecer).
-7. Canais de alerta: e-mail e notificação no celular (aplicativo do serviço).
-8. Crie o segundo monitor (tipo HTTP) para `/na-midia`, esperando status 200.
-9. Teste o alerta (ver abaixo) antes de dar o item por concluído.
+5. Regra: alertar quando a palavra **não existir**.
+6. Intervalo: 5 minutos.
+7. Em alertas, marque o e-mail.
+8. Salve. Crie o segundo monitor, tipo **HTTP(s)**, para
+   `https://www.hcegastronomia.com/na-midia`, esperando status 200.
+9. Instale o aplicativo do UptimeRobot no celular e entre com a mesma conta.
+10. Teste o alerta (ver abaixo) antes de dar o item por concluído.
+
+Os nomes dos botões podem mudar um pouco com o tempo. O que importa é o tipo
+(palavra-chave), o endereço, a palavra e a regra "alertar quando não existir".
 
 ### Como testar o alerta
 
@@ -52,10 +61,13 @@ correta e confira o aviso de recuperação.
 
 ## Quem recebe
 
-Pelo menos duas pessoas, para o alerta não depender de uma só caixa de e-mail.
-Os planos gratuitos não enviam WhatsApp. Para WhatsApp seria preciso um plano
-pago ou um serviço intermediário; decidir depois, se o e-mail e o celular não
-bastarem.
+O plano gratuito não tem assentos extras para outras pessoas: o alerta vai para o
+e-mail da conta. Para mais de uma pessoa receber, use um endereço que encaminhe
+para todos (lista ou grupo de e-mail da HCE) como e-mail da conta. Assim o alerta
+não depende de uma só caixa.
+
+O plano gratuito não envia WhatsApp. Para WhatsApp seria preciso um plano pago
+ou um serviço intermediário; decidir depois, se e-mail e celular não bastarem.
 
 ## Custo no Neon
 
