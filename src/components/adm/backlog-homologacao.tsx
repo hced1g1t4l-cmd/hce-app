@@ -41,7 +41,7 @@ export async function chamarHml(
   id: string,
   acao: HomologacaoAcao,
   extra: Record<string, unknown> = {},
-): Promise<{ ok: boolean; error?: string; aceito?: boolean }> {
+): Promise<{ ok: boolean; status: number; error?: string; aceito?: boolean }> {
   try {
     const res = await fetch(`/api/adm/backlog/${id}/homologacao`, {
       method: "POST",
@@ -52,9 +52,9 @@ export async function chamarHml(
       error?: string;
       aceito?: boolean;
     };
-    return { ok: res.ok, error: d.error, aceito: d.aceito };
+    return { ok: res.ok, status: res.status, error: d.error, aceito: d.aceito };
   } catch {
-    return { ok: false, error: "Falha de conexão. Tente novamente." };
+    return { ok: false, status: 0, error: "Falha de conexão. Tente novamente." };
   }
 }
 
@@ -64,13 +64,17 @@ export function HmlAcoes({
   it,
   busy,
   onMutou,
+  onErro,
 }: {
   it: HmlItem;
   busy: boolean;
   onMutou: () => void;
+  // O erro e exibido pelo card, abaixo da linha de botoes (fora do flex dos
+  // botoes, para nao desmontar o layout).
+  onErro: (mensagem: string | null) => void;
 }) {
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const setErro = onErro;
   const [modal, setModal] = useState<"reprovar" | "motivo" | null>(null);
   const trava = busy || ocupado;
 
@@ -80,8 +84,10 @@ export function HmlAcoes({
     const r = await chamarHml(it.id, acao, extra);
     setOcupado(false);
     if (!r.ok) setErro(r.error ?? "Não foi possível concluir a ação.");
-    // Mesmo com falha de publicação o item mudou (aceito): atualiza a lista.
-    if (r.ok || r.aceito) onMutou();
+    // Atualiza a lista quando o item mudou (inclusive aceito com falha de
+    // publicação) e quando a tela estava desatualizada (409: outro admin, outra
+    // aba ou o script já mudou o status).
+    if (r.ok || r.aceito || r.status === 409) onMutou();
     return r.ok;
   }
 
@@ -209,14 +215,6 @@ export function HmlAcoes({
         </>
       )}
 
-      {erro && (
-        <p
-          role="alert"
-          className="basis-full rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
-        >
-          {erro}
-        </p>
-      )}
 
       {modal && (
         <MotivoModal

@@ -7,6 +7,7 @@ import {
   codigoBacklog,
   ramoPadrao,
   ramoValido,
+  statusInfo,
   type EventoTipo,
   type HomologacaoAcao,
 } from "@/lib/backlog";
@@ -107,7 +108,7 @@ export async function POST(
   if (acao === "liberar") {
     if (item.status !== "em_andamento" && item.status !== "em_ajustes") {
       return erro(
-        "Só dá para liberar para homologação um item em andamento ou em ajustes.",
+        `O item já está "${statusInfo(item.status).label}". Só dá para liberar para homologação um item em andamento ou em ajustes. A lista foi atualizada.`,
         409,
       );
     }
