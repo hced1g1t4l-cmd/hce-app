@@ -7,6 +7,7 @@ import {
   prazoParaInput,
   alertaPrazo,
   STATUS_HOMOLOGACAO,
+  urlHomologacao,
 } from "@/lib/backlog";
 import { previewDoRamo, type Preview } from "@/lib/github-hml";
 
@@ -92,7 +93,8 @@ export default async function AdmBacklogPage() {
     canceladoFmt: r.canceladoEm ? fmt.format(r.canceladoEm) : null,
     ramoHml: r.ramoHml,
     cicloHml: r.cicloHml,
-    hmlUrl: previews.get(r.id)?.url ?? null,
+    caminhoHml: r.caminhoHml,
+    hmlUrl: urlHomologacao(previews.get(r.id)?.url ?? null, r.caminhoHml),
     hmlEstado: previews.get(r.id)?.estado ?? null,
     eventos: r.eventos.map((e) => ({
       id: e.id,

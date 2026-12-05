@@ -47,6 +47,7 @@ export type BacklogRow = {
   canceladoFmt: string | null;
   ramoHml: string | null;
   cicloHml: number;
+  caminhoHml: string | null;
   hmlUrl: string | null;
   hmlEstado: string | null;
   eventos: EventoRow[];
@@ -674,7 +675,7 @@ export function BacklogPainel({ itens }: { itens: BacklogRow[] }) {
                     <p className="text-sm text-muted">Sem descrição.</p>
                   )}
 
-                  <HmlDetalhes it={it} />
+                  <HmlDetalhes it={it} onMutou={() => router.refresh()} />
 
                   {/* Linha do tempo */}
                   <div className="mt-4 space-y-1 border-t border-line pt-3 text-xs text-muted">

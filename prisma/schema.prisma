@@ -433,6 +433,9 @@ model BacklogItem {
   // (cada "liberar para homologacao" incrementa). Historico em BacklogEvento.
   ramoHml  String?
   cicloHml Int     @default(0)
+  // Pagina a abrir no ambiente de homologacao (ex.: /adm/pautas). Sem ela, a
+  // homologacao abre a home da copia.
+  caminhoHml String?
   eventos  BacklogEvento[]
 
   createdAt DateTime @default(now())

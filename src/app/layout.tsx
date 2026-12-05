@@ -119,7 +119,7 @@ export default function RootLayout({
         {process.env.VERCEL_ENV === "preview" && (
           <div
             role="status"
-            className="pointer-events-none fixed bottom-3 left-3 z-[9999] rounded-full bg-violet-700 px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-lg"
+            className="pointer-events-none fixed bottom-3 left-1/2 z-[9999] -translate-x-1/2 rounded-full bg-violet-700 px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-lg ring-2 ring-white/70"
           >
             AMBIENTE DE HOMOLOGAÇÃO
           </div>
