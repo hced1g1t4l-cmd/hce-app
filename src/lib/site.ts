@@ -14,29 +14,29 @@ export const EMAIL_CONTATO = "contato@hcegastronomia.com";
 export const EMAIL_PRIVACIDADE = "contato@hcegastronomia.com";
 
 /**
- * Identidade jurídica usada nos Termos de Uso e no Aviso de Privacidade.
+ * Identidade jurídica — VALORES PADRÃO (reserva).
  *
- * PRIVACIDADE DO ENDEREÇO: por decisão do negócio, o logradouro completo (rua,
- * número, complemento, bairro e CEP) NÃO é exibido nos documentos públicos.
- * Mantemos apenas município/UF (que já consta do foro) para fins de jurisdição.
- * Por isso `endereco` fica intencionalmente em branco — o componente de
- * identificação dos documentos trata isso e não exibe "sede em ...".
+ * A fonte única passou a ser o módulo /adm/empresa (BAC_163), lido por
+ * `getEmpresaPublica()` em src/lib/empresa.ts. Este objeto só vale quando ainda
+ * não há registro no banco (ou ele está indisponível), para os Termos de Uso e o
+ * Aviso de Privacidade nunca ficarem em branco. Edite os dados em /adm/empresa,
+ * não aqui.
+ *
+ * PRIVACIDADE DO ENDEREÇO: o logradouro (rua, número, complemento, bairro e CEP)
+ * é restrito ao /adm e NÃO existe neste objeto de propósito. Nos documentos
+ * públicos aparecem no máximo município/UF e o foro.
  */
 export const EMPRESA = {
   nomeFantasia: "HCE Gastronomia",
   razaoSocial: "HCE - Hospitalidade, Consultoria e Gastronomia Ltda.",
   cnpj: "68.499.021/0001-37",
-  endereco: "", // omitido de propósito (ver nota acima) — não publicar sede
   cidadeUf: "Rio de Janeiro/RJ",
   pais: "Brasil",
   foro: "Comarca da Capital do Estado do Rio de Janeiro",
   emailContato: EMAIL_CONTATO,
   emailPrivacidade: EMAIL_PRIVACIDADE,
-  // Encarregado(a) pelo tratamento de dados (DPO). Preencha quando nomear.
-  encarregado: "", // nome do(a) Encarregado(a) — opcional
-  // Sem `as const`: mantém os campos como `string` (e não tipos literais), para
-  // que comparações como `nomeFantasia !== razaoSocial` na identificação dos
-  // documentos legais sejam válidas mesmo quando os valores diferem.
+  // Encarregado(a) pelo tratamento de dados (DPO). Vazio = canal de privacidade.
+  encarregado: "",
 };
 
 // Vigência dos documentos legais. Atualize a data e a versão a cada revisão.

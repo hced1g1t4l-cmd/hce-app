@@ -3,6 +3,7 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  HeadObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
@@ -70,6 +71,23 @@ export async function deleteObject(key: string): Promise<void> {
   await client().send(
     new DeleteObjectCommand({ Bucket: bucket, Key: key }),
   );
+}
+
+// Confere se o objeto existe e devolve o tamanho (ou null). Usado para nao
+// registrar no banco um arquivo cujo envio direto ao R2 nao chegou a acontecer.
+export async function objectSize(key: string): Promise<number | null> {
+  try {
+    const r = await client().send(
+      new HeadObjectCommand({ Bucket: bucket, Key: key }),
+    );
+    return r.ContentLength ?? 0;
+  } catch (e) {
+    const err = e as { name?: string; $metadata?: { httpStatusCode?: number } };
+    if (err?.name === "NotFound" || err?.$metadata?.httpStatusCode === 404) {
+      return null;
+    }
+    throw e;
+  }
 }
 
 // URL assinada de PUT: permite o navegador enviar o arquivo DIRETO para o R2,

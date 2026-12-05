@@ -632,3 +632,67 @@ model NotaFiscal {
 
   pagamento Pagamento @relation(fields: [pagamentoId], references: [id], onDelete: Cascade)
 }
+
+// BAC_163 — Dados cadastrais da empresa (fonte unica da identidade juridica).
+// Uma unica linha (id "empresa"). Alimenta os Termos de Uso e o Aviso de
+// Privacidade pelos campos PUBLICOS. Os campos de ENDERECO (logradouro, numero,
+// complemento, bairro, cep) sao RESTRITOS ao /adm: nenhuma consulta publica
+// pode seleciona-los (ver src/lib/empresa.ts, que usa `select` explicito).
+model EmpresaDados {
+  id                    String    @id @default("empresa")
+  razaoSocial           String
+  nomeFantasia          String
+  cnpj                  String
+  naturezaJuridica      String    @default("")
+  porte                 String    @default("")
+  dataAbertura          DateTime? @db.Date
+  capitalSocial         Decimal?  @db.Decimal(16, 2)
+  situacaoCadastral     String    @default("")
+  situacaoDesde         DateTime? @db.Date
+  tipoUnidade           String    @default("matriz") // matriz | filial
+  cnaePrincipal         Json? // { codigo, descricao }
+  cnaesSecundarias      Json      @default("[]") // [{ codigo, descricao }]
+  socios                Json      @default("[]") // [{ nome, qualificacao }]
+  emailInstitucional    String    @default("")
+  telefoneInstitucional String    @default("")
+  emailPrivacidade      String    @default("")
+  encarregado           String    @default("")
+  // Publico nos documentos legais: municipio/UF, pais e foro.
+  municipio             String
+  uf                    String
+  pais                  String    @default("Brasil")
+  foro                  String
+  // RESTRITO ao /adm (nunca em pagina publica nem nos documentos).
+  logradouro            String    @default("")
+  numero                String    @default("")
+  complemento           String    @default("")
+  bairro                String    @default("")
+  cep                   String    @default("")
+
+  atualizadoPorNome String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// BAC_163 — Repositorio de documentos da empresa (contrato social, cartao CNPJ,
+// certidoes, comprovantes). Cada envio e uma VERSAO: versoes do mesmo documento
+// compartilham o `grupo`. Os bytes ficam no R2 (prefixo "empresa/") e sao
+// entregues so para admin logado, por URL assinada curta (nunca publica).
+model EmpresaDocumento {
+  id             String    @id @default(cuid())
+  grupo          String // identifica o documento logico; versoes compartilham
+  versao         Int
+  tipo           String // contrato_social | alteracao_contratual | cartao_cnpj | certidao | comprovante | outro
+  titulo         String
+  key            String    @unique // caminho do objeto no bucket R2
+  filename       String
+  mime           String
+  tamanho        Int
+  validadeEm     DateTime? @db.Date // certidoes vencem
+  notas          String?   @db.Text
+  enviadoPorNome String
+  createdAt      DateTime  @default(now())
+
+  @@unique([grupo, versao])
+  @@index([tipo, createdAt])
+}

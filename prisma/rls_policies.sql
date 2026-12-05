@@ -154,7 +154,7 @@ DO $$
 DECLARE t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
-    'ClubeLead', 'ContatoMensagem', 'PageView', 'BacklogItem', 'BacklogEvento',
+    'ClubeLead', 'ContatoMensagem', 'PageView', 'BacklogItem', 'BacklogEvento', 'EmpresaDados', 'EmpresaDocumento',
     'Admin', 'AdminSession', 'AdminResetToken', 'AdminLog'
   ]
   LOOP

@@ -48,6 +48,7 @@ const GRUPOS: GrupoNav[] = [
     itens: [
       { href: "/adm/sentinela", label: "Sentinela" },
       { href: "/adm/incidentes", label: "Incidentes" },
+      { href: "/adm/empresa", label: "Dados da empresa" },
       { href: "/adm/backlog", label: "Backlog" },
       { href: "/adm/homologacao", label: "Homologação" },
       { href: "/adm/admins", label: "Admins" },
