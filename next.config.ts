@@ -40,6 +40,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Copias de homologacao (previews da Vercel): o captcha so aceita o dominio
+  // oficial, entao o widget some nelas. VERCEL_ENV existe no build da Vercel.
+  env: {
+    NEXT_PUBLIC_HOMOLOGACAO: process.env.VERCEL_ENV === "preview" ? "1" : "",
+  },
   // PDFKit le os arquivos de fonte (.afm) via fs a partir do seu __dirname.
   // Mantendo-o como pacote externo (nao empacotado pelo bundler), o __dirname
   // aponta para node_modules/pdfkit real e os .afm sao encontrados em runtime.

@@ -9,7 +9,10 @@ import {
 
 const TURNSTILE_SITE = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const RECAPTCHA_SITE = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-const SITE_KEY = TURNSTILE_SITE || RECAPTCHA_SITE;
+// Na copia de homologacao o captcha fica desligado (a chave so aceita o
+// dominio oficial); o servidor tambem nao o exige la (lib/anti-bot.ts).
+const EM_HOMOLOGACAO = process.env.NEXT_PUBLIC_HOMOLOGACAO === "1";
+const SITE_KEY = EM_HOMOLOGACAO ? undefined : TURNSTILE_SITE || RECAPTCHA_SITE;
 const USE_TURNSTILE = Boolean(TURNSTILE_SITE);
 
 const RECAPTCHA_SRC = "https://www.google.com/recaptcha/api.js?render=explicit";
