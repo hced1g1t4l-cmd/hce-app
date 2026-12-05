@@ -37,6 +37,11 @@ export const LOGOS_PRESET: {
     url: "/brand/midia/logo-instagram-color.svg",
     classe: "h-[18px] w-[18px]",
   },
+  {
+    label: "LinkedIn",
+    url: "/brand/midia/logo-linkedin.svg",
+    classe: "h-[18px] w-[18px]",
+  },
 ];
 
 // Normaliza o Json `linksExtras` do banco em uma lista limpa e confiável.
